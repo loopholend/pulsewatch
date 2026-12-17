@@ -70,7 +70,4 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_BASE_URL
-        fromService:
-          type: web
-          name: pulsewatch-backend
-          property: host
+        value: https://pulsewatch-backend-i17y.onrender.com/api
