@@ -424,9 +424,3 @@ pulsewatch/
 MIT License — see [LICENSE](LICENSE) for details.
 
 ---
-
-<div align="center">
-
-Built with ❤️ as a production-grade portfolio project demonstrating real-world SaaS engineering.
-
-</div>
