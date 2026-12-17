@@ -37,7 +37,9 @@ public class AuthController {
     @PostMapping("/register")
     @Operation(summary = "Register a new user")
     public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterRequest registerRequest) {
-        if (authService.existsByEmail(registerRequest.getEmail())) {
+        String normalizedEmail = registerRequest.getEmail().trim().toLowerCase();
+        registerRequest.setEmail(normalizedEmail);
+        if (authService.existsByEmail(normalizedEmail)) {
             return ResponseEntity.badRequest().body(Map.of("message", "Email is already in use"));
         }
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../api/axiosConfig';
 import { Lock, Mail, Activity, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 
@@ -10,9 +10,24 @@ const GithubIcon = () => (
 );
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+const extractApiError = (err, fallback) => {
+    if (!err?.response) {
+        return 'Unable to reach the server right now. If using Render free tier, it may be waking up — please wait ~30s and retry.';
+    }
+    const data = err.response.data;
+    if (data?.error) return data.error;
+    if (data?.errors && typeof data.errors === 'object') {
+        const details = Object.entries(data.errors).map(([k, v]) => `${k}: ${v}`).join(' • ');
+        if (details) return details;
+    }
+    if (data?.message) return data.message;
+    return fallback;
+};
+
 const Login = ({ onLoginSuccess }) => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
+    const processedCodeRef = useRef(null);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
@@ -21,10 +36,17 @@ const Login = ({ onLoginSuccess }) => {
     const [githubLoading, setGithubLoading] = useState(false);
     const [isRegistering, setIsRegistering] = useState(false);
 
-    // Handle GitHub OAuth callback — code param comes back in the URL
+    // Handle GitHub OAuth callback — code or error param comes back in the URL
     useEffect(() => {
+        const oauthError = searchParams.get('error');
+        if (oauthError) {
+            const desc = searchParams.get('error_description');
+            setError(desc ? `GitHub OAuth failed (${oauthError}): ${desc}` : `GitHub OAuth failed: ${oauthError}`);
+            return;
+        }
         const code = searchParams.get('code');
-        if (code) {
+        if (code && processedCodeRef.current !== code) {
+            processedCodeRef.current = code;
             handleGitHubCallback(code);
         }
     }, [searchParams]);
@@ -43,7 +65,7 @@ const Login = ({ onLoginSuccess }) => {
                 setError('GitHub login failed — no token received.');
             }
         } catch (err) {
-            setError(err.response?.data?.error || 'GitHub OAuth failed. Please try again.');
+            setError(extractApiError(err, 'GitHub OAuth failed. Verify your GitHub OAuth callback URL matches this site.'));
         } finally {
             setGithubLoading(false);
         }
@@ -54,9 +76,14 @@ const Login = ({ onLoginSuccess }) => {
         setError('');
         try {
             const res = await api.get('/auth/github/url');
+            if (!res.data?.url) {
+                setError('GitHub OAuth URL missing from server response.');
+                setGithubLoading(false);
+                return;
+            }
             window.location.href = res.data.url;
         } catch (err) {
-            setError('GitHub OAuth is not configured on the server.');
+            setError(extractApiError(err, 'GitHub OAuth is not configured on the server.'));
             setGithubLoading(false);
         }
     };
@@ -66,17 +93,19 @@ const Login = ({ onLoginSuccess }) => {
         setError('');
         setSuccess('');
         setLoading(true);
+        const normalizedEmail = email.trim().toLowerCase();
         try {
             if (isRegistering) {
-                await api.post('/auth/register', { email, password, role: 'USER' });
+                await api.post('/auth/register', { email: normalizedEmail, password, role: 'USER' });
                 setIsRegistering(false);
+                setEmail(normalizedEmail);
                 setSuccess('Account created! You can now sign in.');
                 setPassword('');
             } else {
-                const res = await api.post('/auth/login', { email, password });
+                const res = await api.post('/auth/login', { email: normalizedEmail, password });
                 const token = res.data.token || res.data.accessToken;
                 if (token) {
-                    localStorage.setItem('userEmail', email);
+                    localStorage.setItem('userEmail', normalizedEmail);
                     onLoginSuccess(token);
                     navigate('/');
                 } else {
@@ -84,7 +113,12 @@ const Login = ({ onLoginSuccess }) => {
                 }
             }
         } catch (err) {
-            setError(err.response?.data?.message || 'Authentication failed. Please check your credentials.');
+            setError(extractApiError(
+                err,
+                isRegistering
+                    ? 'Account registration failed. Check your email and password.'
+                    : 'Authentication failed. Please check your credentials.'
+            ));
         } finally {
             setLoading(false);
         }
@@ -97,8 +131,8 @@ const Login = ({ onLoginSuccess }) => {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-            <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-4">
+        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
+            <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold uppercase tracking-wider mx-auto">
                     <Activity className="w-4 h-4 animate-pulse" />
                     PulseWatch Observability
@@ -114,7 +148,7 @@ const Login = ({ onLoginSuccess }) => {
             </div>
 
             <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-                <div className="bg-white/5 backdrop-blur-md py-8 px-4 shadow-xl sm:rounded-2xl sm:px-10 border border-white/10">
+                <div className="bg-white/5 backdrop-blur-md py-8 px-6 shadow-xl rounded-2xl sm:px-10 border border-white/10">
 
                     {/* GitHub OAuth Button */}
                     {!isRegistering && (
@@ -146,9 +180,9 @@ const Login = ({ onLoginSuccess }) => {
                     <form className="space-y-5" onSubmit={handleSubmit}>
                         {/* Error banner */}
                         {error && (
-                            <div className="p-3 text-xs rounded-lg flex items-center gap-2 border bg-red-500/10 text-red-400 border-red-500/20">
-                                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                                {error}
+                            <div className="p-3 text-xs rounded-lg flex items-start gap-2 border bg-red-500/10 text-red-400 border-red-500/20 break-words">
+                                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                                <span>{error}</span>
                             </div>
                         )}
 
@@ -190,10 +224,11 @@ const Login = ({ onLoginSuccess }) => {
                                 <input
                                     type="password"
                                     required
+                                    minLength={isRegistering ? 6 : undefined}
                                     value={password}
                                     onChange={e => setPassword(e.target.value)}
                                     className="block w-full pl-10 pr-3 py-2.5 text-sm bg-slate-950/40 border border-white/15 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                                    placeholder="••••••••"
+                                    placeholder={isRegistering ? 'At least 6 characters' : '••••••••'}
                                 />
                             </div>
                         </div>

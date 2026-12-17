@@ -5,8 +5,8 @@ import com.pulsewatch.backend.auth.entity.Workspace;
 import com.pulsewatch.backend.auth.entity.WorkspaceMember;
 import com.pulsewatch.backend.auth.repository.UserRepository;
 import com.pulsewatch.backend.auth.repository.WorkspaceMemberRepository;
-import com.pulsewatch.backend.auth.repository.WorkspaceRepository;
 import com.pulsewatch.backend.auth.security.jwt.JwtUtils;
+import com.pulsewatch.backend.auth.service.AuthService;
 import com.pulsewatch.backend.auth.service.RefreshTokenService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,8 +51,8 @@ public class GitHubOAuthController {
     @Value("${github.redirect-uri:http://localhost/oauth2/callback/github}") private String redirectUri;
 
     @Autowired private UserRepository userRepository;
-    @Autowired private WorkspaceRepository workspaceRepository;
     @Autowired private WorkspaceMemberRepository workspaceMemberRepository;
+    @Autowired private AuthService authService;
     @Autowired private JwtUtils jwtUtils;
     @Autowired private RefreshTokenService refreshTokenService;
     @Autowired private PasswordEncoder passwordEncoder;
@@ -61,13 +63,14 @@ public class GitHubOAuthController {
     /** Step 1: Return the GitHub authorization URL for the frontend to redirect to. */
     @GetMapping("/url")
     public ResponseEntity<?> getAuthorizationUrl() {
-        if (clientId == null || clientId.isBlank()) {
+        if (clientId == null || clientId.isBlank() || clientSecret == null || clientSecret.isBlank()) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("error", "GitHub OAuth is not configured"));
+                    .body(Map.of("error", "GitHub OAuth credentials are not configured on the server"));
         }
+        String encodedRedirect = URLEncoder.encode(redirectUri.trim(), StandardCharsets.UTF_8);
         String url = "https://github.com/login/oauth/authorize"
-                + "?client_id=" + clientId
-                + "&redirect_uri=" + redirectUri
+                + "?client_id=" + clientId.trim()
+                + "&redirect_uri=" + encodedRedirect
                 + "&scope=user:email"
                 + "&state=" + UUID.randomUUID();
         return ResponseEntity.ok(Map.of("url", url));
@@ -77,6 +80,10 @@ public class GitHubOAuthController {
     @PostMapping("/callback")
     @Transactional
     public ResponseEntity<?> handleCallback(@RequestBody Map<String, String> body) {
+        if (clientId == null || clientId.isBlank() || clientSecret == null || clientSecret.isBlank()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", "GitHub OAuth credentials are not configured on the server"));
+        }
         String code = body.get("code");
         if (code == null || code.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Missing code parameter"));
@@ -88,10 +95,10 @@ public class GitHubOAuthController {
                     .post()
                     .uri("https://github.com/login/oauth/access_token")
                     .header("Accept", "application/json")
-                    .body(BodyInserters.fromFormData("client_id", clientId)
-                            .with("client_secret", clientSecret)
-                            .with("code", code)
-                            .with("redirect_uri", redirectUri))
+                    .body(BodyInserters.fromFormData("client_id", clientId.trim())
+                            .with("client_secret", clientSecret.trim())
+                            .with("code", code.trim())
+                            .with("redirect_uri", redirectUri.trim()))
                     .retrieve()
                     .bodyToMono(String.class)
                     .block();
@@ -100,10 +107,12 @@ public class GitHubOAuthController {
             String accessToken = tokenJson.path("access_token").asText();
 
             if (accessToken == null || accessToken.isBlank()) {
-                String ghError = tokenJson.path("error_description").asText("Unknown GitHub OAuth error");
-                logger.error("GitHub token exchange failed: {}", ghError);
+                String ghCode = tokenJson.path("error").asText("");
+                String ghDesc = tokenJson.path("error_description").asText("Unknown GitHub OAuth error");
+                String detail = ghCode.isBlank() ? ghDesc : ghCode + ": " + ghDesc;
+                logger.error("GitHub token exchange failed: {}", detail);
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(Map.of("error", "GitHub OAuth failed: " + ghError));
+                        .body(Map.of("error", "GitHub OAuth failed (" + detail + ")"));
             }
 
             // 2. Fetch GitHub user info
@@ -133,7 +142,7 @@ public class GitHubOAuthController {
 
             // 4. Find or create user
             final String finalEmail = email.toLowerCase().trim();
-            Optional<User> existing = userRepository.findByEmail(finalEmail);
+            Optional<User> existing = userRepository.findByEmailIgnoreCase(finalEmail);
             User user;
             UUID workspaceId;
             String workspaceRole;
@@ -141,20 +150,20 @@ public class GitHubOAuthController {
             if (existing.isPresent()) {
                 user = existing.get();
                 List<WorkspaceMember> memberships = workspaceMemberRepository.findByUserId(user.getId());
-                workspaceId   = memberships.isEmpty() ? null : memberships.get(0).getWorkspaceId();
-                workspaceRole = memberships.isEmpty() ? "VIEWER" : memberships.get(0).getRole();
+                if (memberships.isEmpty()) {
+                    Workspace workspace = authService.provisionPersonalWorkspace(user, displayName + "'s Workspace");
+                    workspaceId = workspace.getId();
+                    workspaceRole = "OWNER";
+                } else {
+                    workspaceId = memberships.get(0).getWorkspaceId();
+                    workspaceRole = memberships.get(0).getRole();
+                }
             } else {
                 // Create new user — GitHub OAuth users get a random unguessable password
                 user = new User(finalEmail, passwordEncoder.encode(UUID.randomUUID().toString()), "USER");
                 userRepository.save(user);
 
-                String slug = finalEmail.replace("@", "-").replace(".", "-");
-                Workspace workspace = new Workspace(displayName + "'s Workspace", slug);
-                workspaceRepository.save(workspace);
-
-                WorkspaceMember member = new WorkspaceMember(workspace.getId(), user.getId(), "OWNER");
-                workspaceMemberRepository.save(member);
-
+                Workspace workspace = authService.provisionPersonalWorkspace(user, displayName + "'s Workspace");
                 workspaceId   = workspace.getId();
                 workspaceRole = "OWNER";
                 logger.info("Created new user via GitHub OAuth: {}", finalEmail);

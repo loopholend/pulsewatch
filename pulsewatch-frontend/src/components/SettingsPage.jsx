@@ -159,7 +159,7 @@ const SettingsPage = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6 md:p-8">
+        <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
             {/* Toast */}
             {toast.message && (
                 <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-xl flex items-center gap-2 text-sm border animate-slide-in text-white bg-slate-900 border-white/10`}>
@@ -272,7 +272,7 @@ const SettingsPage = () => {
                     </div>
 
                     {/* Tab Panels */}
-                    <div className="lg:col-span-3 space-y-6">
+                    <div className="lg:col-span-3 min-w-0 space-y-6">
 
                         {/* PROFILE TAB */}
                         {activeTab === 'profile' && (
@@ -282,8 +282,8 @@ const SettingsPage = () => {
                                     <h3 className="text-lg font-bold text-gray-900 border-b border-gray-100 pb-3">Account Details</h3>
                                     <form onSubmit={handleSaveProfile} className="space-y-4">
                                         <div className="flex items-center gap-4">
-                                            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-xl uppercase">
-                                                {email.charAt(0)}
+                                            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-xl uppercase flex-shrink-0">
+                                                {(email || 'U').charAt(0)}
                                             </div>
                                             <div>
                                                 <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider">Account Tier</p>
@@ -297,7 +297,7 @@ const SettingsPage = () => {
                                                 <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Display Name</label>
                                                 <input
                                                     type="text"
-                                                    className="w-full border border-gray-250 rounded-lg p-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
+                                                    className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
                                                     value={displayName}
                                                     onChange={e => setDisplayName(e.target.value)}
                                                 />
@@ -307,7 +307,7 @@ const SettingsPage = () => {
                                                 <input
                                                     type="text" readOnly
                                                     className="w-full border border-gray-200 rounded-lg p-2.5 text-sm bg-gray-50 text-gray-500 select-all"
-                                                    value={email}
+                                                    value={email || ''}
                                                 />
                                             </div>
                                         </div>
@@ -331,7 +331,7 @@ const SettingsPage = () => {
                                             </div>
                                         )}
                                         {pwdSuccess && (
-                                            <div className="p-3 bg-emerald-50 border border-emerald-250 text-emerald-800 text-xs rounded-lg flex items-center gap-2">
+                                            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg flex items-center gap-2">
                                                 <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
                                                 {pwdSuccess}
                                             </div>
@@ -340,7 +340,7 @@ const SettingsPage = () => {
                                             <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Current Password</label>
                                             <input
                                                 type="password"
-                                                className="w-full border border-gray-250 rounded-lg p-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
+                                                className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
                                                 value={passwordForm.current}
                                                 onChange={e => setPasswordForm({ ...passwordForm, current: e.target.value })}
                                             />
@@ -350,7 +350,7 @@ const SettingsPage = () => {
                                                 <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">New Password</label>
                                                 <input
                                                     type="password"
-                                                    className="w-full border border-gray-250 rounded-lg p-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
+                                                    className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
                                                     value={passwordForm.next}
                                                     onChange={e => setPasswordForm({ ...passwordForm, next: e.target.value })}
                                                 />
@@ -359,7 +359,7 @@ const SettingsPage = () => {
                                                 <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Confirm New Password</label>
                                                 <input
                                                     type="password"
-                                                    className="w-full border border-gray-250 rounded-lg p-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
+                                                    className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
                                                     value={passwordForm.confirm}
                                                     onChange={e => setPasswordForm({ ...passwordForm, confirm: e.target.value })}
                                                 />
@@ -472,7 +472,7 @@ const SettingsPage = () => {
                                     <input
                                         type="text"
                                         placeholder="Token name (e.g. Server Monitor Exporter)"
-                                        className="flex-1 border border-gray-250 rounded-xl px-4 py-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
+                                        className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
                                         value={newKeyName}
                                         onChange={e => setNewKeyName(e.target.value)}
                                     />
@@ -493,7 +493,7 @@ const SettingsPage = () => {
                                         </div>
                                     ) : (
                                         apiKeys.map(k => (
-                                            <div key={k.id} className="flex justify-between items-center p-4 border border-gray-150 rounded-xl bg-gray-55/10 text-xs">
+                                            <div key={k.id} className="flex justify-between items-center p-4 border border-gray-200 rounded-xl bg-gray-50/70 text-xs">
                                                 <div>
                                                     <p className="font-bold text-gray-800">{k.name}</p>
                                                     <p className="text-[10px] text-gray-400 font-mono mt-0.5">

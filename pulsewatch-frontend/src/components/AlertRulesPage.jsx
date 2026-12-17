@@ -37,8 +37,8 @@ const AlertRulesPage = () => {
     // Confirm dialog state
     const [confirm, setConfirm] = useState({ open: false, ruleId: null });
 
-    const fetchAll = useCallback(async () => {
-        setLoading(true);
+    const fetchAll = useCallback(async (silent = false) => {
+        if (!silent) setLoading(true);
         try {
             const [monitorsRes, rulesRes, historyRes] = await Promise.all([
                 api.get('/monitors?size=100'),
@@ -159,12 +159,14 @@ const AlertRulesPage = () => {
             });
             setTestStatus({ id: rule.id, success: true });
             triggerToast('Test alert email sent successfully');
-            fetchAll();
         } catch (err) {
             setTestStatus({ id: rule.id, success: false });
-            triggerToast('Failed to send test email.', 'error');
+            const msg = err.response?.data?.error || err.response?.data?.message || 'Failed to send test email.';
+            triggerToast(msg, 'error');
+        } finally {
+            fetchAll(true);
         }
-        setTimeout(() => setTestStatus(null), 3000);
+        setTimeout(() => setTestStatus(null), 4000);
     };
 
     const getMonitorName = (monitorId) => {
@@ -180,7 +182,7 @@ const AlertRulesPage = () => {
     // ── Skeleton loader ──────────────────────────────────────────────────────
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 p-6 md:p-8">
+            <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
                 <div className="max-w-7xl mx-auto space-y-6 animate-pulse">
                     <div className="h-20 bg-white rounded-xl border border-gray-200" />
                     <div className="h-64 bg-white rounded-xl border border-gray-200" />
@@ -191,7 +193,7 @@ const AlertRulesPage = () => {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6 md:p-8">
+        <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
             {/* Toast */}
             {toast.message && (
                 <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-xl flex items-center gap-2 text-sm border animate-slide-in text-white ${
@@ -229,7 +231,7 @@ const AlertRulesPage = () => {
                     </div>
                     <div className="flex gap-2">
                         <button
-                            onClick={fetchAll}
+                            onClick={() => fetchAll(true)}
                             className="p-2 border border-gray-200 rounded-lg hover:bg-gray-100 text-gray-500"
                             title="Refresh"
                         >
@@ -237,7 +239,7 @@ const AlertRulesPage = () => {
                         </button>
                         <button
                             onClick={() => setShowForm(!showForm)}
-                            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg transition-colors text-sm"
+                            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg transition-colors text-sm whitespace-nowrap"
                         >
                             <Plus className="w-4 h-4" />
                             Create Rule
@@ -405,22 +407,22 @@ const AlertRulesPage = () => {
                             <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
                                 <thead className="bg-gray-50">
                                     <tr>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Monitor</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Trigger</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Layout</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Recipient</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Cooldown</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Last Sent</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Enabled</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Actions</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Monitor</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Trigger</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Layout</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Recipient</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Cooldown</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Last Sent</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Enabled</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-right whitespace-nowrap">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="bg-white divide-y divide-gray-100">
                                     {rules.map(rule => (
                                         <tr key={rule.id} className="hover:bg-gray-50/50">
-                                            <td className="px-6 py-4 font-semibold text-gray-900">{getMonitorName(rule.monitorId)}</td>
-                                            <td className="px-6 py-4">
-                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                            <td className="px-5 py-4 font-semibold text-gray-900 whitespace-nowrap">{getMonitorName(rule.monitorId)}</td>
+                                            <td className="px-5 py-4 whitespace-nowrap">
+                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${
                                                     rule.ruleType === 'INCIDENT_OPENED'
                                                         ? 'bg-red-50 text-red-700 border-red-200'
                                                         : 'bg-emerald-50 text-emerald-800 border-emerald-200'
@@ -428,26 +430,26 @@ const AlertRulesPage = () => {
                                                     {labelFor(rule.ruleType, RULE_TYPE_LABELS)}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-gray-50 text-gray-600 border-gray-200">
+                                            <td className="px-5 py-4 whitespace-nowrap">
+                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-gray-50 text-gray-600 border-gray-200 whitespace-nowrap">
                                                     {rule.layoutType || 'DEFAULT'}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4 font-medium text-gray-700">{rule.notificationEmail}</td>
-                                            <td className="px-6 py-4 text-gray-500 font-semibold">{rule.cooldownMinutes} min</td>
-                                            <td className="px-6 py-4 text-xs font-mono text-gray-500">{formatTime(rule.lastAlertSentAt)}</td>
-                                            <td className="px-6 py-4">
+                                            <td className="px-5 py-4 font-medium text-gray-700 whitespace-nowrap">{rule.notificationEmail}</td>
+                                            <td className="px-5 py-4 text-gray-500 font-semibold whitespace-nowrap">{rule.cooldownMinutes} min</td>
+                                            <td className="px-5 py-4 text-xs font-mono text-gray-500 whitespace-nowrap">{formatTime(rule.lastAlertSentAt)}</td>
+                                            <td className="px-5 py-4 whitespace-nowrap">
                                                 <button onClick={() => handleToggle(rule.id)} className="text-gray-400 hover:text-blue-600 transition-colors">
                                                     {rule.enabled
                                                         ? <ToggleRight className="w-8 h-8 text-blue-600" />
                                                         : <ToggleLeft className="w-8 h-8" />}
                                                 </button>
                                             </td>
-                                            <td className="px-6 py-4">
+                                            <td className="px-5 py-4 whitespace-nowrap">
                                                 <div className="flex items-center justify-end gap-2">
                                                     <button
                                                         onClick={() => handleTestAlert(rule)}
-                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 text-xs font-bold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 text-xs font-semibold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors whitespace-nowrap flex-shrink-0"
                                                     >
                                                         {testStatus?.id === rule.id && testStatus?.loading ? (
                                                             <span className="animate-pulse">Sending...</span>
@@ -497,25 +499,25 @@ const AlertRulesPage = () => {
                             <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
                                 <thead className="bg-gray-50">
                                     <tr>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Monitor</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Channel</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Recipient</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Sent At</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th>
-                                        <th className="px-6 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Details</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Monitor</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Channel</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Recipient</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Sent At</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Status</th>
+                                        <th className="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap">Details</th>
                                     </tr>
                                 </thead>
                                 <tbody className="bg-white divide-y divide-gray-100">
                                     {history.map(h => (
                                         <tr key={h.id} className="hover:bg-gray-50/50">
-                                            <td className="px-6 py-4 font-semibold text-gray-900">{getMonitorName(h.monitorId)}</td>
-                                            <td className="px-6 py-4 font-medium text-gray-600">
+                                            <td className="px-5 py-4 font-semibold text-gray-900 whitespace-nowrap">{getMonitorName(h.monitorId)}</td>
+                                            <td className="px-5 py-4 font-medium text-gray-600 whitespace-nowrap">
                                                 {labelFor(h.alertType, ALERT_TYPE_LABELS)}
                                             </td>
-                                            <td className="px-6 py-4 text-gray-600">{h.recipient}</td>
-                                            <td className="px-6 py-4 font-mono text-xs text-gray-500">{formatTime(h.sentAt)}</td>
-                                            <td className="px-6 py-4">
-                                                <span className={`px-2 py-0.5 border rounded-full text-xs font-semibold ${
+                                            <td className="px-5 py-4 text-gray-600 whitespace-nowrap">{h.recipient}</td>
+                                            <td className="px-5 py-4 font-mono text-xs text-gray-500 whitespace-nowrap">{formatTime(h.sentAt)}</td>
+                                            <td className="px-5 py-4 whitespace-nowrap">
+                                                <span className={`inline-flex items-center px-2.5 py-0.5 border rounded-full text-xs font-semibold whitespace-nowrap ${
                                                     h.status === 'SENT'
                                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                                         : 'bg-red-50 text-red-800 border-red-200'
@@ -523,8 +525,8 @@ const AlertRulesPage = () => {
                                                     {h.status === 'SENT' ? 'Delivered' : 'Failed'}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4 text-xs font-mono text-red-600 truncate max-w-xs" title={h.errorMessage}>
-                                                {h.errorMessage || '—'}
+                                            <td className="px-5 py-4 text-xs font-mono text-red-600 min-w-[200px] max-w-sm whitespace-normal break-words" title={h.errorMessage}>
+                                                {h.errorMessage || <span className="text-gray-400">—</span>}
                                             </td>
                                         </tr>
                                     ))}

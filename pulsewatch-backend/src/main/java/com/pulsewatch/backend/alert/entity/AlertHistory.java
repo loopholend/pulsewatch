@@ -31,6 +31,9 @@ public class AlertHistory {
     @Column(nullable = false, length = 20)
     private String status; // SENT, FAILED
 
+    @Column(name = "error_message", columnDefinition = "TEXT")
+    private String errorMessage;
+
     public AlertHistory() {}
 
     public UUID getId() { return id; }
@@ -46,4 +49,6 @@ public class AlertHistory {
     public void setSentAt(LocalDateTime sentAt) { this.sentAt = sentAt; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getErrorMessage() { return errorMessage; }
+    public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
 }

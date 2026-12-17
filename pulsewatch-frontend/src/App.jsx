@@ -109,7 +109,7 @@ function App() {
                     <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0 flex-1 pr-2">
                             <p className="text-xs text-slate-500 font-medium">Logged in as</p>
-                            <p className="text-sm font-semibold text-slate-350 truncate">{email || 'User'}</p>
+                            <p className="text-sm font-semibold text-slate-200 truncate">{email || 'User'}</p>
                         </div>
                         <button
                             onClick={handleLogout}

@@ -5,12 +5,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
 
+import java.net.SocketTimeoutException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
 
 @Component
 public class EmailAlertProvider implements AlertProvider {
@@ -18,11 +23,23 @@ public class EmailAlertProvider implements AlertProvider {
     private static final Logger logger = LoggerFactory.getLogger(EmailAlertProvider.class);
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    @Autowired
+    @Autowired(required = false)
     private JavaMailSender mailSender;
+
+    @Autowired(required = false)
+    private WebClient.Builder webClientBuilder;
 
     @Value("${spring.mail.username:noreply@pulsewatch.io}")
     private String fromAddress;
+
+    @Value("${mail.from:}")
+    private String configuredFromAddress;
+
+    @Value("${mail.resend-api-key:}")
+    private String resendApiKey;
+
+    @Value("${mail.brevo-api-key:}")
+    private String brevoApiKey;
 
     @Value("${app.frontend-url:http://localhost}")
     private String frontendUrl;
@@ -35,26 +52,122 @@ public class EmailAlertProvider implements AlertProvider {
 
     @Override
     public void sendAlert(AlertContext context) {
+        String subject = buildSubject(context);
+        String htmlBody = buildHtmlBody(context);
+        String plainTextBody = buildPlainTextBody(context);
+
         try {
+            if (resendApiKey != null && !resendApiKey.isBlank()) {
+                sendViaResend(context.getRecipient(), subject, plainTextBody, htmlBody);
+                return;
+            }
+            if (brevoApiKey != null && !brevoApiKey.isBlank()) {
+                sendViaBrevo(context.getRecipient(), subject, plainTextBody, htmlBody);
+                return;
+            }
+            if (mailSender == null) {
+                throw new IllegalStateException("No email transport is configured (set RESEND_API_KEY, BREVO_API_KEY, or SMTP credentials).");
+            }
+
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
-            helper.setFrom(fromAddress);
+            helper.setFrom(resolveSenderAddress(fromAddress));
             helper.setTo(context.getRecipient());
-            helper.setSubject(buildSubject(context));
-
-            String htmlBody = buildHtmlBody(context);
-            String plainTextBody = buildPlainTextBody(context);
-            
+            helper.setSubject(subject);
             helper.setText(plainTextBody, htmlBody); // set both text and HTML versions
 
             mailSender.send(message);
-            logger.info("HTML alert email sent to {} for monitor {} (type={})",
+            logger.info("HTML alert email sent via SMTP to {} for monitor {} (type={})",
                     context.getRecipient(), context.getMonitorName(), context.getAlertType());
         } catch (Exception e) {
-            logger.error("Failed to send MimeMessage HTML email: {}", e.getMessage(), e);
-            throw new RuntimeException("Email delivery failed", e);
+            String reason = describeDeliveryError(e);
+            logger.error("Failed to send alert email to {}: {}", context.getRecipient(), reason, e);
+            throw new RuntimeException(reason, e);
         }
+    }
+
+    private void sendViaResend(String recipient, String subject, String textBody, String htmlBody) {
+        if (webClientBuilder == null) {
+            throw new IllegalStateException("WebClient.Builder is unavailable for Resend API delivery.");
+        }
+        String sender = resolveSenderAddress("PulseWatch <onboarding@resend.dev>");
+        Map<String, Object> payload = Map.of(
+                "from", sender,
+                "to", List.of(recipient),
+                "subject", subject,
+                "html", htmlBody,
+                "text", textBody
+        );
+        webClientBuilder.build()
+                .post()
+                .uri("https://api.resend.com/emails")
+                .header("Authorization", "Bearer " + resendApiKey.trim())
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(payload)
+                .retrieve()
+                .bodyToMono(String.class)
+                .block();
+        logger.info("Alert email sent via Resend HTTPS API to {}", recipient);
+    }
+
+    private void sendViaBrevo(String recipient, String subject, String textBody, String htmlBody) {
+        if (webClientBuilder == null) {
+            throw new IllegalStateException("WebClient.Builder is unavailable for Brevo API delivery.");
+        }
+        String senderEmail = resolveSenderAddress(fromAddress);
+        if (senderEmail.isBlank() || "noreply@pulsewatch.io".equals(senderEmail)) {
+            throw new IllegalStateException("Set MAIL_FROM or MAIL_USERNAME to a verified Brevo sender email.");
+        }
+        Map<String, Object> payload = Map.of(
+                "sender", Map.of("name", "PulseWatch", "email", senderEmail),
+                "to", List.of(Map.of("email", recipient)),
+                "subject", subject,
+                "htmlContent", htmlBody,
+                "textContent", textBody
+        );
+        webClientBuilder.build()
+                .post()
+                .uri("https://api.brevo.com/v3/smtp/email")
+                .header("api-key", brevoApiKey.trim())
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(payload)
+                .retrieve()
+                .bodyToMono(String.class)
+                .block();
+        logger.info("Alert email sent via Brevo HTTPS API to {}", recipient);
+    }
+
+    private String resolveSenderAddress(String fallback) {
+        if (configuredFromAddress != null && !configuredFromAddress.isBlank()) {
+            return configuredFromAddress.trim();
+        }
+        if (fromAddress != null && !fromAddress.isBlank()) {
+            return fromAddress.trim();
+        }
+        return fallback;
+    }
+
+    private String describeDeliveryError(Throwable error) {
+        Throwable cursor = error;
+        boolean timedOut = false;
+        String detail = error.getMessage();
+        while (cursor != null) {
+            if (cursor instanceof SocketTimeoutException) {
+                timedOut = true;
+            }
+            if (cursor.getMessage() != null && !cursor.getMessage().isBlank()) {
+                detail = cursor.getMessage();
+                if (detail.contains("timed out") || detail.contains("Couldn't connect to host")) {
+                    timedOut = true;
+                }
+            }
+            cursor = cursor.getCause();
+        }
+        if (timedOut) {
+            return "SMTP connection timed out (Render Free tier blocks ports 25/465/587; set RESEND_API_KEY or BREVO_API_KEY to send via HTTPS)";
+        }
+        return detail != null && !detail.isBlank() ? detail : "Email delivery failed";
     }
 
     private String resolveTemplate(String template, AlertContext context) {

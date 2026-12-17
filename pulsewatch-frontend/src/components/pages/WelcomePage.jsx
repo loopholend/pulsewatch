@@ -31,7 +31,7 @@ const WelcomePage = () => {
             Production-grade API Observability
           </div>
           
-          <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight leading-none bg-gradient-to-b from-white to-slate-350 bg-clip-text text-transparent">
+          <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight leading-none bg-gradient-to-b from-white to-slate-300 bg-clip-text text-transparent">
             PulseWatch
           </h1>
           

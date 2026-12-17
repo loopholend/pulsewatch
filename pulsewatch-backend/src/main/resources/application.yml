@@ -57,6 +57,11 @@ spring.mail:
         timeout: 5000
         writetimeout: 5000
 
+mail:
+  from: ${MAIL_FROM:}
+  resend-api-key: ${RESEND_API_KEY:}
+  brevo-api-key: ${BREVO_API_KEY:}
+
 github:
   client-id: ${GITHUB_CLIENT_ID:}
   client-secret: ${GITHUB_CLIENT_SECRET:}

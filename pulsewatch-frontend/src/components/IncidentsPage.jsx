@@ -115,8 +115,8 @@ const IncidentsPage = () => {
 
     const getStatusColor = (status) => ({
         OPEN:         'bg-red-50 text-red-700 border-red-200',
-        ACKNOWLEDGED: 'bg-amber-55 text-amber-750 border-amber-200',
-        RESOLVED:     'bg-emerald-50 text-emerald-850 border-emerald-250',
+        ACKNOWLEDGED: 'bg-amber-50 text-amber-800 border-amber-200',
+        RESOLVED:     'bg-emerald-50 text-emerald-800 border-emerald-200',
     })[status] || 'bg-gray-50 text-gray-700 border-gray-200';
 
     const getSeverityColor = (severity) => ({
@@ -149,15 +149,15 @@ const IncidentsPage = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6 md:p-8">
+        <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
             <div className="max-w-7xl mx-auto space-y-6">
                 
                 {/* Header */}
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex items-center gap-3">
-                    <ShieldAlert className="w-8 h-8 text-red-600 animate-pulse" />
+                    <ShieldAlert className="w-8 h-8 text-red-600 animate-pulse flex-shrink-0" />
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900">Incidents Log</h1>
-                        <p className="text-gray-555 text-sm mt-0.5">Track, audit and investigate service downtime incidents and resolution timeline history.</p>
+                        <p className="text-gray-500 text-sm mt-0.5">Track, audit and investigate service downtime incidents and resolution timeline history.</p>
                     </div>
                 </div>
 
@@ -169,7 +169,7 @@ const IncidentsPage = () => {
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Left: Incident list and filters */}
-                    <div className="lg:col-span-2 space-y-4">
+                    <div className="lg:col-span-2 min-w-0 space-y-4">
                         
                         {/* Filters */}
                         <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex flex-wrap gap-3">
@@ -178,7 +178,7 @@ const IncidentsPage = () => {
                                 <select
                                     value={statusFilter}
                                     onChange={e => { setStatusFilter(e.target.value); setPage(0); }}
-                                    className="border border-gray-205 rounded-lg px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 >
                                     <option value="">All Statuses</option>
                                     <option value="OPEN">Open</option>
@@ -192,7 +192,7 @@ const IncidentsPage = () => {
                                 <select
                                     value={severityFilter}
                                     onChange={e => { setSeverityFilter(e.target.value); setPage(0); }}
-                                    className="border border-gray-205 rounded-lg px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 >
                                     <option value="">All Severities</option>
                                     <option value="CRITICAL">Critical</option>
@@ -219,11 +219,11 @@ const IncidentsPage = () => {
                                     <table className="min-w-full divide-y divide-gray-200">
                                         <thead className="bg-gray-50">
                                             <tr>
-                                                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Monitor</th>
-                                                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Status</th>
-                                                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Severity</th>
-                                                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Duration</th>
-                                                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Triggered At</th>
+                                                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">Monitor</th>
+                                                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">Status</th>
+                                                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">Severity</th>
+                                                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">Duration</th>
+                                                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap">Triggered At</th>
                                             </tr>
                                         </thead>
                                         <tbody className="bg-white divide-y divide-gray-200">
@@ -235,19 +235,19 @@ const IncidentsPage = () => {
                                                         selectedIncident?.id === i.id ? 'bg-blue-50/50 font-medium' : ''
                                                     }`}
                                                 >
-                                                    <td className="px-6 py-4 text-sm text-gray-900 font-semibold truncate max-w-xs">{i.monitorName || 'Unknown Monitor'}</td>
-                                                    <td className="px-6 py-4">
-                                                        <span className={`px-2 py-0.5 border rounded-full text-xs font-semibold ${getStatusColor(i.status)}`}>
+                                                    <td className="px-5 py-4 text-sm text-gray-900 font-semibold whitespace-nowrap">{i.monitorName || 'Unknown Monitor'}</td>
+                                                    <td className="px-5 py-4 whitespace-nowrap">
+                                                        <span className={`inline-flex items-center px-2.5 py-0.5 border rounded-full text-xs font-semibold whitespace-nowrap ${getStatusColor(i.status)}`}>
                                                             {labelFor(i.status, INCIDENT_STATUS_LABELS)}
                                                         </span>
                                                     </td>
-                                                    <td className="px-6 py-4">
-                                                        <span className={`px-2 py-0.5 border rounded-full text-xs font-semibold ${getSeverityColor(i.severity)}`}>
+                                                    <td className="px-5 py-4 whitespace-nowrap">
+                                                        <span className={`inline-flex items-center px-2.5 py-0.5 border rounded-full text-xs font-semibold whitespace-nowrap ${getSeverityColor(i.severity)}`}>
                                                             {labelFor(i.severity, SEVERITY_LABELS)}
                                                         </span>
                                                     </td>
-                                                    <td className="px-6 py-4 text-sm text-gray-500">{formatDuration(i.durationSeconds)}</td>
-                                                    <td className="px-6 py-4 text-sm text-gray-500 font-mono">{formatTime(i.startedAt)}</td>
+                                                    <td className="px-5 py-4 text-sm text-gray-500 whitespace-nowrap">{formatDuration(i.durationSeconds)}</td>
+                                                    <td className="px-5 py-4 text-xs text-gray-500 font-mono whitespace-nowrap">{formatTime(i.startedAt)}</td>
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -257,7 +257,7 @@ const IncidentsPage = () => {
 
                             {/* Pagination */}
                             {totalPages > 1 && (
-                                <div className="flex items-center justify-between px-6 py-4 border-t border-gray-150 bg-gray-50/50">
+                                <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-gray-50/50">
                                     <span className="text-xs text-gray-500">{totalElements} total incidents</span>
                                     <div className="flex items-center gap-2">
                                         <button
@@ -282,15 +282,15 @@ const IncidentsPage = () => {
                     </div>
 
                     {/* Right: Selected Incident details and timeline events */}
-                    <div className="lg:col-span-1">
+                    <div className="lg:col-span-1 min-w-0">
                         {selectedIncident ? (
                             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
                                 <div>
                                     <h2 className="text-lg font-bold text-gray-900">Incident Report</h2>
-                                    <p className="text-[10px] text-gray-400 font-mono mt-0.5">UUID: {selectedIncident.id}</p>
+                                    <p className="text-[10px] text-gray-400 font-mono mt-0.5 break-all">UUID: {selectedIncident.id}</p>
                                 </div>
 
-                                <div className="border-t border-gray-150 pt-4 space-y-3.5 text-sm text-gray-600">
+                                <div className="border-t border-gray-100 pt-4 space-y-3.5 text-sm text-gray-600">
                                     <div className="flex justify-between items-center">
                                         <span className="text-gray-400">Monitor Target</span>
                                         <span className="font-semibold text-gray-800">{selectedIncident.monitorName || 'Unknown Monitor'}</span>
@@ -329,7 +329,7 @@ const IncidentsPage = () => {
 
                                 {/* Action buttons */}
                                 {(selectedIncident.status === 'OPEN' || selectedIncident.status === 'ACKNOWLEDGED') && (
-                                    <div className="flex gap-2 pt-1 border-t border-gray-150">
+                                    <div className="flex gap-2 pt-2 border-t border-gray-100">
                                         {selectedIncident.status === 'OPEN' && (
                                             <button
                                                 onClick={() => handleAcknowledge(selectedIncident.id)}
@@ -347,7 +347,7 @@ const IncidentsPage = () => {
                                     </div>
                                 )}
 
-                                <div className="border-t border-gray-150 pt-4">
+                                <div className="border-t border-gray-100 pt-4">
                                     <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
                                         <Clock className="w-4 h-4 text-blue-600" />
                                         Activity Timeline
@@ -366,7 +366,7 @@ const IncidentsPage = () => {
                                                         event.eventType === 'INCIDENT_OPENED' ? 'bg-red-500' :
                                                         event.eventType === 'INCIDENT_RESOLVED' ? 'bg-emerald-500' : 'bg-blue-500'
                                                     }`} />
-                                                    <div className="font-semibold text-gray-850">{labelFor(event.eventType, INCIDENT_EVENT_LABELS)}</div>
+                                                    <div className="font-semibold text-gray-800">{labelFor(event.eventType, INCIDENT_EVENT_LABELS)}</div>
                                                     <div className="text-gray-500 mt-0.5 leading-relaxed">{event.message}</div>
                                                     <div className="text-[10px] text-gray-400 mt-1">{formatTime(event.createdAt)}</div>
                                                 </div>

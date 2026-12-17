@@ -51,6 +51,12 @@ services:
         value: "true"
       - key: MAIL_SMTP_STARTTLS
         value: "true"
+      - key: MAIL_FROM
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
       - key: GITHUB_CLIENT_ID
         sync: false
       - key: GITHUB_CLIENT_SECRET

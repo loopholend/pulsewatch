@@ -217,4 +217,25 @@ public class AlertServiceTest {
         AlertRule toggled = alertService.toggleRule(ruleId, workspaceId);
         assertFalse(toggled.getEnabled());
     }
+
+    @Test
+    void testSendTestAlert_recordsErrorMessageOnFailure() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID monitorId = UUID.randomUUID();
+
+        Monitor monitor = new Monitor();
+        monitor.setId(monitorId);
+        monitor.setWorkspaceId(workspaceId);
+        monitor.setName("Lumo");
+
+        when(monitorRepository.findByIdAndWorkspaceId(monitorId, workspaceId)).thenReturn(Optional.of(monitor));
+        doThrow(new RuntimeException("SMTP connection timed out")).when(alertProvider).sendAlert(any(AlertContext.class));
+        when(alertHistoryRepository.save(any(AlertHistory.class))).thenAnswer(i -> i.getArguments()[0]);
+
+        AlertHistory saved = alertService.sendTestAlert("dev@example.com", monitorId, workspaceId);
+
+        assertEquals("FAILED", saved.getStatus());
+        assertEquals("SMTP connection timed out", saved.getErrorMessage());
+        verify(alertHistoryRepository).save(any(AlertHistory.class));
+    }
 }

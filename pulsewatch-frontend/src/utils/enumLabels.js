@@ -11,6 +11,7 @@ export const RULE_TYPE_LABELS = {
 /** Alert history channel/type labels */
 export const ALERT_TYPE_LABELS = {
   EMAIL:             'Email',
+  TEST:              'Test Email',
   WEBHOOK:           'Webhook',
   SLACK:             'Slack',
   INCIDENT_OPENED:   'Downtime Alert',

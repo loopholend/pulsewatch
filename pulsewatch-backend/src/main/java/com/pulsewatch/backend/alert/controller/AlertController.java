@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -99,7 +100,14 @@ public class AlertController {
     public ResponseEntity<Map<String, String>> testAlert(
             @RequestBody TestAlertRequest request,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        alertService.sendTestAlert(request.getEmail(), request.getMonitorId(), userDetails.getWorkspaceId());
+        AlertHistory result = alertService.sendTestAlert(request.getEmail(), request.getMonitorId(), userDetails.getWorkspaceId());
+        if ("FAILED".equals(result.getStatus())) {
+            String errorMsg = result.getErrorMessage() != null ? result.getErrorMessage() : "Failed to deliver test alert";
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of(
+                    "error", errorMsg,
+                    "status", "FAILED"
+            ));
+        }
         return ResponseEntity.ok(Map.of("message", "Test alert sent to " + request.getEmail()));
     }
 }

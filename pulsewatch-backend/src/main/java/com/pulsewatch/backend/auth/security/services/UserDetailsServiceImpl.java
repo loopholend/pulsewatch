@@ -26,7 +26,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Override
     @Transactional
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(email)
+        String normalized = email != null ? email.trim().toLowerCase() : "";
+        User user = userRepository.findByEmailIgnoreCase(normalized)
                 .orElseThrow(() -> new UsernameNotFoundException("User Not Found with email: " + email));
 
         List<WorkspaceMember> memberships = workspaceMemberRepository.findByUserId(user.getId());

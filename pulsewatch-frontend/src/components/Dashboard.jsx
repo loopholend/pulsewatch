@@ -18,7 +18,7 @@ const StatusBadge = ({ status }) => {
         UP:          'bg-emerald-100 text-emerald-800 border-emerald-200',
         DOWN:        'bg-red-100 text-red-800 border-red-200',
         MAINTENANCE: 'bg-amber-100 text-amber-800 border-amber-200',
-        UNKNOWN:     'bg-gray-100 text-gray-650 border-gray-200',
+        UNKNOWN:     'bg-gray-100 text-gray-700 border-gray-200',
     };
     return (
         <span className={`px-2 py-0.5 border rounded-full text-xs font-semibold ${map[status] || map.UNKNOWN}`}>
@@ -263,7 +263,7 @@ const Dashboard = () => {
                                 Product Onboarding
                             </div>
                             <h2 className="text-3xl font-extrabold tracking-tight">Welcome to PulseWatch</h2>
-                            <p className="text-slate-350 text-sm max-w-2xl leading-relaxed">
+                            <p className="text-slate-300 text-sm max-w-2xl leading-relaxed">
                                 PulseWatch is a high-performance observability platform. Set up monitoring checks for your public portals, REST APIs, or health endpoints in under 30 seconds.
                             </p>
                         </div>
@@ -325,7 +325,7 @@ const Dashboard = () => {
                         {/* 1. KEY PERFORMANCE INDICATORS ROW */}
                         {summary && (
                             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3">
-                                <div className="bg-white rounded-xl p-4 text-center border border-gray-250 shadow-sm">
+                                <div className="bg-white rounded-xl p-4 text-center border border-gray-200 shadow-sm">
                                     <div className="text-2xl font-black text-gray-900">{summary.totalMonitors}</div>
                                     <div className="text-[10px] uppercase font-bold text-gray-400 mt-1">Total Monitors</div>
                                 </div>
@@ -333,15 +333,15 @@ const Dashboard = () => {
                                     <div className="text-2xl font-black text-emerald-800">{summary.upCount}</div>
                                     <div className="text-[10px] uppercase font-bold text-emerald-500 mt-1">Healthy</div>
                                 </div>
-                                <div className={`rounded-xl p-4 text-center border shadow-sm ${summary.downCount > 0 ? 'bg-red-50 text-red-900 border-red-200 animate-pulse' : 'bg-white border-gray-250'}`}>
+                                <div className={`rounded-xl p-4 text-center border shadow-sm ${summary.downCount > 0 ? 'bg-red-50 text-red-900 border-red-200 animate-pulse' : 'bg-white border-gray-200'}`}>
                                     <div className={`text-2xl font-black ${summary.downCount > 0 ? 'text-red-700' : 'text-gray-900'}`}>{summary.downCount}</div>
                                     <div className="text-[10px] uppercase font-bold text-gray-400 mt-1">Down</div>
                                 </div>
-                                <div className="bg-amber-50/50 rounded-xl p-4 text-center border border-amber-250 shadow-sm">
+                                <div className="bg-amber-50/50 rounded-xl p-4 text-center border border-amber-200 shadow-sm">
                                     <div className="text-2xl font-black text-amber-800">{summary.maintenanceCount}</div>
                                     <div className="text-[10px] uppercase font-bold text-amber-500 mt-1">Maintenance</div>
                                 </div>
-                                <div className={`rounded-xl p-4 text-center border shadow-sm ${summary.openIncidents > 0 ? 'bg-orange-50 text-orange-900 border-orange-250' : 'bg-white border-gray-250'}`}>
+                                <div className={`rounded-xl p-4 text-center border shadow-sm ${summary.openIncidents > 0 ? 'bg-orange-50 text-orange-900 border-orange-200' : 'bg-white border-gray-200'}`}>
                                     <div className={`text-2xl font-black ${summary.openIncidents > 0 ? 'text-orange-700' : 'text-gray-900'}`}>{summary.openIncidents}</div>
                                     <div className="text-[10px] uppercase font-bold text-gray-400 mt-1">Open Incidents</div>
                                 </div>
@@ -417,7 +417,7 @@ const Dashboard = () => {
                                                 >
                                                     <div className="truncate min-w-0 pr-2">
                                                         <span className="font-semibold text-xs text-gray-900 block truncate">{m.name}</span>
-                                                        <span className="text-gray-450 text-[10px] font-mono block truncate mt-0.5">{m.url}</span>
+                                                        <span className="text-gray-500 text-[10px] font-mono block truncate mt-0.5">{m.url}</span>
                                                     </div>
                                                     <StatusBadge status={m.currentStatus} />
                                                 </div>
@@ -427,7 +427,7 @@ const Dashboard = () => {
 
                                     {/* Pagination */}
                                     {totalPages > 1 && (
-                                        <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-150 text-xs">
+                                        <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100 text-xs">
                                             <span className="text-gray-400">{totalElements} total monitors</span>
                                             <div className="flex items-center gap-2">
                                                 <button
@@ -457,7 +457,7 @@ const Dashboard = () => {
                                             <MetricCard title="Uptime (30d)" value={stats.uptime?.toFixed(2)} unit="%" icon={Activity} colorClass="bg-emerald-500" />
                                             <MetricCard title="Average Latency" value={stats.avgLatency} unit="ms" icon={Clock} colorClass="bg-blue-500" />
                                             <MetricCard title="P95 Latency" value={stats.p95Latency} unit="ms" icon={Zap} colorClass="bg-purple-500" />
-                                            <MetricCard title="Error Rate" value={stats.errorRate?.toFixed(2)} unit="%" icon={AlertTriangle} colorClass={stats.errorRate > 0 ? 'bg-red-500 animate-pulse' : 'bg-gray-450'} />
+                                            <MetricCard title="Error Rate" value={stats.errorRate?.toFixed(2)} unit="%" icon={AlertTriangle} colorClass={stats.errorRate > 0 ? 'bg-red-500 animate-pulse' : 'bg-gray-500'} />
                                         </div>
                                         
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -476,13 +476,13 @@ const Dashboard = () => {
 
                                 {/* DOWN SYSTEMS OR REQUIRES ATTENTION */}
                                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3">
-                                    <h3 className="text-sm font-bold text-gray-450 uppercase tracking-wider flex items-center gap-1.5">
+                                    <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
                                         <AlertTriangle className="w-4 h-4 text-red-500 animate-pulse" />
                                         Requires Attention
                                     </h3>
                                     
                                     {summary && summary.downCount === 0 ? (
-                                        <div className="bg-emerald-50 border border-emerald-250 p-4 rounded-xl text-center space-y-2">
+                                        <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl text-center space-y-2">
                                             <ShieldCheck className="w-8 h-8 text-emerald-500 mx-auto" />
                                             <p className="text-xs font-bold text-emerald-800">All Systems Healthy</p>
                                             <p className="text-[10px] text-emerald-600">No monitors are reporting failure states.</p>
@@ -497,7 +497,7 @@ const Dashboard = () => {
                                                         <span className="font-bold text-gray-950 truncate block">{m.name}</span>
                                                         <span className="text-[10px] text-red-700 block truncate">{m.url}</span>
                                                     </div>
-                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-red-150 text-red-800 border border-red-200">
+                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-red-100 text-red-800 border border-red-200">
                                                         DOWN
                                                     </span>
                                                 </div>
@@ -508,7 +508,7 @@ const Dashboard = () => {
 
                                 {/* RECENT INCIDENTS (Phase 4) */}
                                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3">
-                                    <h3 className="text-sm font-bold text-gray-450 uppercase tracking-wider flex items-center gap-2">
+                                    <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
                                         <ShieldAlert className="w-4 h-4 text-orange-500" />
                                         Recent Incidents
                                     </h3>
@@ -518,11 +518,11 @@ const Dashboard = () => {
                                     ) : (
                                         <div className="space-y-2">
                                             {recentIncidents.map(inc => (
-                                                <div key={inc.id} className="p-3 border border-gray-150 rounded-lg space-y-1.5 hover:bg-gray-50/50 transition-all text-xs">
+                                                <div key={inc.id} className="p-3 border border-gray-200 rounded-lg space-y-1.5 hover:bg-gray-50/50 transition-all text-xs">
                                                     <div className="flex justify-between items-center">
                                                         <span className="font-semibold text-gray-800 truncate pr-1">{inc.monitorName || 'Unknown Monitor'}</span>
                                                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 ${
-                                                            inc.status === 'OPEN' ? 'bg-red-100 text-red-800 border border-red-200' : 'bg-emerald-100 text-emerald-800 border-emerald-250'
+                                                            inc.status === 'OPEN' ? 'bg-red-100 text-red-800 border border-red-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                                         }`}>
                                                             {inc.status === 'OPEN' ? 'Open' : 'Resolved'}
                                                         </span>
@@ -546,7 +546,7 @@ const Dashboard = () => {
 
                                 {/* LATEST ALERT DELIVERIES (Phase 5) */}
                                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3">
-                                    <h3 className="text-sm font-bold text-gray-450 uppercase tracking-wider flex items-center gap-2">
+                                    <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
                                         <Mail className="w-4 h-4 text-blue-500" />
                                         Latest Alerts
                                     </h3>
@@ -556,20 +556,20 @@ const Dashboard = () => {
                                     ) : (
                                         <div className="space-y-2">
                                             {latestAlerts.map(alert => (
-                                                <div key={alert.id} className="p-3 border border-gray-150 rounded-lg space-y-1 hover:bg-gray-50/50 transition-all text-xs">
+                                                <div key={alert.id} className="p-3 border border-gray-200 rounded-lg space-y-1 hover:bg-gray-50/50 transition-all text-xs">
                                                     <div className="flex justify-between items-center text-xs">
                                                         <span className="font-bold text-gray-900 truncate pr-2">
                                                             {labelFor(alert.alertType, ALERT_TYPE_LABELS)}
                                                         </span>
                                                         <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                                                            alert.status === 'SENT' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-750'
+                                                            alert.status === 'SENT' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
                                                         }`}>
                                                             {alert.status === 'SENT' ? 'Delivered' : (alert.status || '—')}
                                                         </span>
                                                     </div>
                                                     <p className="text-[10px] text-gray-500 truncate">{alert.recipient}</p>
                                                     {alert.errorMessage && (
-                                                        <p className="text-[9px] text-red-650 font-mono truncate">{alert.errorMessage}</p>
+                                                        <p className="text-[10px] text-red-600 font-mono break-words">{alert.errorMessage}</p>
                                                     )}
                                                     <p className="text-[9px] text-gray-400 text-right mt-1">{formatDate(alert.sentAt)}</p>
                                                 </div>

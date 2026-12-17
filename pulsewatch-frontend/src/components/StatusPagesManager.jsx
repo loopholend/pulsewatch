@@ -184,7 +184,7 @@ const StatusPagesManager = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 p-8">
+            <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
                 <div className="max-w-5xl mx-auto space-y-8 animate-pulse">
                     <div className="h-20 bg-white rounded-xl border border-gray-200" />
                     <div className="h-48 bg-white rounded-xl border border-gray-200" />
@@ -194,7 +194,7 @@ const StatusPagesManager = () => {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 p-8">
+        <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
             {/* Toast */}
             {toast.message && (
                 <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-xl flex items-center gap-2 text-sm border animate-slide-in text-white ${
@@ -308,17 +308,17 @@ const StatusPagesManager = () => {
             <div className="max-w-5xl mx-auto space-y-8">
 
                 {/* Header */}
-                <div className="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-6 rounded-xl shadow-sm border border-gray-100 gap-4">
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
                             <Globe className="w-8 h-8 text-blue-600" />
                             Status Pages
                         </h1>
-                        <p className="text-gray-500 mt-1">Public pages displaying real-time system health</p>
+                        <p className="text-gray-500 mt-1 text-sm">Public pages displaying real-time system health</p>
                     </div>
                     <button
                         onClick={() => { setShowForm(!showForm); setForm(EMPTY_FORM); setSlugManuallyEdited(false); }}
-                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg transition-colors"
+                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap text-sm"
                     >
                         <Plus className="w-4 h-4" />
                         New Status Page
@@ -427,7 +427,7 @@ const StatusPagesManager = () => {
                                                 <h3 className="text-lg font-semibold text-gray-900">{page.title}</h3>
                                                 {/* Health summary badge */}
                                                 {serviceCount > 0 && (
-                                                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${
+                                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${
                                                         downCount === 0
                                                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                                             : 'bg-red-50 text-red-700 border-red-200'

@@ -36,33 +36,41 @@ public class AuthService {
     @Autowired private WorkspaceMemberRepository workspaceMemberRepository;
 
     public boolean existsByEmail(String email) {
-        return userRepository.existsByEmail(email);
+        if (email == null) return false;
+        return userRepository.existsByEmailIgnoreCase(email.trim().toLowerCase());
     }
 
     @Transactional
     public void registerUser(RegisterRequest registerRequest) {
+        String normalizedEmail = registerRequest.getEmail().trim().toLowerCase();
         User user = new User(
-                registerRequest.getEmail(),
+                normalizedEmail,
                 encoder.encode(registerRequest.getPassword()),
                 "USER"
         );
         userRepository.save(user);
         auditLogService.log(user.getId(), "REGISTER", "USER", user.getId());
 
-        // Create default personal workspace
-        String slug = user.getEmail().replace("@", "-").replace(".", "-");
-        Workspace workspace = new Workspace(user.getEmail() + "'s Personal Workspace", slug);
+        // Create default personal workspace with guaranteed unique slug
+        provisionPersonalWorkspace(user, user.getEmail() + "'s Personal Workspace");
+    }
+
+    @Transactional
+    public Workspace provisionPersonalWorkspace(User user, String title) {
+        String slug = buildUniqueWorkspaceSlug(user.getEmail());
+        Workspace workspace = new Workspace(title, slug);
         workspaceRepository.save(workspace);
 
-        // Associate user as OWNER of the workspace
         WorkspaceMember member = new WorkspaceMember(workspace.getId(), user.getId(), "OWNER");
         workspaceMemberRepository.save(member);
+        return workspace;
     }
 
     @Transactional
     public AuthenticationResult authenticateUser(LoginRequest loginRequest) {
+        String normalizedEmail = loginRequest.getEmail() != null ? loginRequest.getEmail().trim().toLowerCase() : "";
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword()));
+                new UsernamePasswordAuthenticationToken(normalizedEmail, loginRequest.getPassword()));
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
@@ -72,7 +80,7 @@ public class AuthService {
         String role = userDetails.getAuthorities().stream()
                 .findFirst().map(a -> a.getAuthority().replace("ROLE_", "")).orElse("USER");
 
-        User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
+        User user = userRepository.findByEmailIgnoreCase(userDetails.getUsername()).orElseThrow();
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(user);
 
         auditLogService.log(user.getId(), "LOGIN", "USER", user.getId());
@@ -85,6 +93,21 @@ public class AuthService {
         User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
         refreshTokenService.deleteByUser(user);
         auditLogService.log(user.getId(), "LOGOUT", "USER", user.getId());
+    }
+
+    private String buildUniqueWorkspaceSlug(String email) {
+        String base = email.toLowerCase()
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-+|-+$", "");
+        if (base.isBlank()) {
+            base = "workspace";
+        }
+        String candidate = base;
+        int suffix = 1;
+        while (workspaceRepository.findBySlug(candidate).isPresent()) {
+            candidate = base + "-" + suffix++;
+        }
+        return candidate;
     }
 
     public static class AuthenticationResult {

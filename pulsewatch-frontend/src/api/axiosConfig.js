@@ -23,15 +23,16 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response && error.response.status === 401) {
+        const isAuthRequest = error.config?.url?.includes('/auth/');
+        if (error.response && error.response.status === 401 && !isAuthRequest) {
             // Clear ALL stale auth data (must match AuthContext.logout())
             localStorage.removeItem('token');
             localStorage.removeItem('userEmail');
             localStorage.removeItem('userRole');
             localStorage.removeItem('displayName');
-            // Only redirect if not already on login/landing page
+            // Only redirect if not already on login/landing/oauth callback page
             const currentPath = window.location.pathname;
-            if (currentPath !== '/' && currentPath !== '/login') {
+            if (currentPath !== '/' && currentPath !== '/login' && !currentPath.startsWith('/oauth2/')) {
                 window.location.href = '/login';
             }
         }

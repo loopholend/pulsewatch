@@ -106,9 +106,9 @@ public class AlertService {
     }
 
     /**
-     * Sends a test email to verify email configuration.
+     * Sends a test email to verify email configuration and persists the outcome.
      */
-    public void sendTestAlert(String recipientEmail, UUID monitorId, UUID workspaceId) {
+    public AlertHistory sendTestAlert(String recipientEmail, UUID monitorId, UUID workspaceId) {
         Monitor monitor = monitorRepository.findByIdAndWorkspaceId(monitorId, workspaceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Monitor not found in active workspace"));
 
@@ -120,11 +120,13 @@ public class AlertService {
         ctx.setRecipient(recipientEmail);
 
         String status = "SENT";
+        String errorMessage = null;
         try {
             dispatchAlert(ctx);
         } catch (Exception e) {
             status = "FAILED";
-            logger.error("Test alert failed for {}: {}", recipientEmail, e.getMessage());
+            errorMessage = truncateErrorMessage(e.getMessage());
+            logger.error("Test alert failed for {}: {}", recipientEmail, errorMessage);
         }
 
         AlertHistory history = new AlertHistory();
@@ -133,7 +135,8 @@ public class AlertService {
         history.setRecipient(recipientEmail);
         history.setSentAt(LocalDateTime.now());
         history.setStatus(status);
-        alertHistoryRepository.save(history);
+        history.setErrorMessage(errorMessage);
+        return alertHistoryRepository.save(history);
     }
 
     // ── CRUD ────────────────────────────────────────────────────────────────
@@ -229,13 +232,15 @@ public class AlertService {
 
     private void sendAndRecord(AlertRule rule, AlertContext ctx, UUID incidentId) {
         String status = "SENT";
+        String errorMessage = null;
         try {
             dispatchAlert(ctx);
             rule.setLastAlertSentAt(LocalDateTime.now());
             alertRuleRepository.save(rule);
         } catch (Exception e) {
             status = "FAILED";
-            logger.error("Alert send failed for rule {} → {}: {}", rule.getId(), ctx.getRecipient(), e.getMessage());
+            errorMessage = truncateErrorMessage(e.getMessage());
+            logger.error("Alert send failed for rule {} → {}: {}", rule.getId(), ctx.getRecipient(), errorMessage);
         }
 
         // Record in alert_history
@@ -246,6 +251,7 @@ public class AlertService {
         history.setRecipient(ctx.getRecipient());
         history.setSentAt(LocalDateTime.now());
         history.setStatus(status);
+        history.setErrorMessage(errorMessage);
         alertHistoryRepository.save(history);
 
         // Record ALERT_SENT event in incident_events for audit trail
@@ -261,5 +267,13 @@ public class AlertService {
                 logger.error("Failed to record ALERT_SENT event for incident {}: {}", incidentId, e.getMessage());
             }
         }
+    }
+
+    private String truncateErrorMessage(String message) {
+        if (message == null || message.isBlank()) {
+            return "Delivery failed";
+        }
+        String trimmed = message.trim();
+        return trimmed.length() > 500 ? trimmed.substring(0, 500) : trimmed;
     }
 }
