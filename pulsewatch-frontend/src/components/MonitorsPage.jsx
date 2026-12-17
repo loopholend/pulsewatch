@@ -619,7 +619,7 @@ const MonitorsPage = () => {
   const derivedStatus = getDerivedStatus();
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 md:p-8">
+    <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8">
       {/* Toast Notification (Failures + Actions) */}
       {toast.message && (
         <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-xl flex items-center gap-2 text-sm border animate-slide-in text-white ${
@@ -653,7 +653,7 @@ const MonitorsPage = () => {
         <div className="flex flex-col lg:flex-row gap-6">
           
           {/* LEFT SIDEBAR: Monitors List */}
-          <div className="w-full lg:w-80 flex-shrink-0 space-y-4">
+          <div className="w-full lg:w-72 xl:w-80 flex-shrink-0 space-y-4">
             <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
               {/* Search form */}
               <form onSubmit={handleSearchSubmit} className="relative">
@@ -738,7 +738,7 @@ const MonitorsPage = () => {
           </div>
 
           {/* RIGHT WORKSPACE: Health, Metrics, Assertions, Windows, Configuration */}
-          <div className="flex-1 space-y-6">
+          <div className="flex-1 min-w-0 space-y-6">
             {monitors.length === 0 ? (
               // Empty State
               <div className="flex flex-col items-center justify-center bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center space-y-4">
@@ -838,7 +838,7 @@ const MonitorsPage = () => {
                         )}
 
                         {/* KPI Cards Grid (Telemetries + Successful metrics!) */}
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                           
                           <div className="p-4 bg-gray-50 rounded-xl border border-gray-200">
                             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Uptime</p>
@@ -881,7 +881,7 @@ const MonitorsPage = () => {
                           </div>
 
                           {/* Last Successful Execution Timestamp */}
-                          <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 col-span-1 md:col-span-2">
+                          <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 col-span-1 sm:col-span-2">
                             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Last Successful Check</p>
                             <p className="text-sm font-semibold text-emerald-800 mt-2 font-mono">{formatDate(overview.lastSuccessfulCheckAt)}</p>
                           </div>
@@ -1192,7 +1192,7 @@ const MonitorsPage = () => {
 
               {modalAdvancedExpanded && (
                 <div className="space-y-4 pt-3 border-t border-gray-150 animate-fade-in">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">Monitor Type</label>
                       <select
@@ -1221,7 +1221,7 @@ const MonitorsPage = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1" title="Interval in seconds">Interval (s)</label>
                       <input

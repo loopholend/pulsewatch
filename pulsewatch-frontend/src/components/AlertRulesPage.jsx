@@ -358,7 +358,7 @@ const AlertRulesPage = () => {
                                 </div>
                                 <div className="p-3 bg-blue-50/50 border border-blue-100 rounded-lg space-y-1">
                                     <h4 className="text-[11px] font-bold text-blue-800 uppercase tracking-wider">💡 Template Placeholders</h4>
-                                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-blue-700">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-blue-700">
                                         <div><code>{"{{monitor_name}}"}</code> — API/Service Name</div>
                                         <div><code>{"{{status}}"}</code> — Status (DOWN / RESOLVED)</div>
                                         <div><code>{"{{severity}}"}</code> — Severity (CRITICAL, HIGH, etc.)</div>

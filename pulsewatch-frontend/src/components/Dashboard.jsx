@@ -229,7 +229,7 @@ const Dashboard = () => {
     })[severity] || 'text-gray-700 bg-gray-50 border-gray-200';
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6 md:p-8 animate-fade-in">
+        <div className="min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8 animate-fade-in">
             <div className="max-w-7xl mx-auto space-y-6">
 
                 {/* Dashboard Header */}
@@ -324,7 +324,7 @@ const Dashboard = () => {
                     <>
                         {/* 1. KEY PERFORMANCE INDICATORS ROW */}
                         {summary && (
-                            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3">
                                 <div className="bg-white rounded-xl p-4 text-center border border-gray-250 shadow-sm">
                                     <div className="text-2xl font-black text-gray-900">{summary.totalMonitors}</div>
                                     <div className="text-[10px] uppercase font-bold text-gray-400 mt-1">Total Monitors</div>
@@ -349,8 +349,8 @@ const Dashboard = () => {
                                     <div className="text-2xl font-black text-blue-800">{summary.avgUptimePercent}%</div>
                                     <div className="text-[10px] uppercase font-bold text-blue-500 mt-1">Avg Uptime</div>
                                 </div>
-                                <div className="bg-purple-50/50 rounded-xl p-4 text-center border border-purple-200 shadow-sm">
-                                    <div className="text-2xl font-black text-purple-800">{summary.avgResponseTimeLast24Hours}ms</div>
+                                <div className="bg-purple-50/50 rounded-xl p-4 text-center border border-purple-200 shadow-sm min-w-0">
+                                    <div className="text-xl sm:text-2xl font-black text-purple-800 break-words">{summary.avgResponseTimeLast24Hours}ms</div>
                                     <div className="text-[10px] uppercase font-bold text-purple-500 mt-1">Avg Latency</div>
                                 </div>
                             </div>
@@ -363,7 +363,7 @@ const Dashboard = () => {
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
                             {/* LEFT COLUMN: Monitors + Telemetry Charts */}
-                            <div className="lg:col-span-2 space-y-6">
+                            <div className="lg:col-span-2 min-w-0 space-y-6">
                                 
                                 {/* Monitors List Subpanel */}
                                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
@@ -378,7 +378,7 @@ const Dashboard = () => {
                                                     placeholder="Search monitors…"
                                                     value={searchInput}
                                                     onChange={e => setSearchInput(e.target.value)}
-                                                    className="w-24 sm:w-48 pl-8 pr-2 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                    className="w-full sm:w-48 pl-8 pr-2 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                                                 />
                                             </div>
                                             <select
@@ -453,7 +453,7 @@ const Dashboard = () => {
                                 {/* Telemetry Charts */}
                                 {selectedMonitorId && stats && (
                                     <div className="space-y-4">
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
                                             <MetricCard title="Uptime (30d)" value={stats.uptime?.toFixed(2)} unit="%" icon={Activity} colorClass="bg-emerald-500" />
                                             <MetricCard title="Average Latency" value={stats.avgLatency} unit="ms" icon={Clock} colorClass="bg-blue-500" />
                                             <MetricCard title="P95 Latency" value={stats.p95Latency} unit="ms" icon={Zap} colorClass="bg-purple-500" />
@@ -472,7 +472,7 @@ const Dashboard = () => {
                             </div>
 
                             {/* RIGHT COLUMN: Incidents, Alert deliveries, Down systems */}
-                            <div className="space-y-6">
+                            <div className="min-w-0 space-y-6">
 
                                 {/* DOWN SYSTEMS OR REQUIRES ATTENTION */}
                                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3">

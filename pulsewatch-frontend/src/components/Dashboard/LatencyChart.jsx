@@ -28,11 +28,11 @@ const CustomTooltip = ({ active, payload, label }) => {
 
 const LatencyChart = ({ data }) => {
     return (
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-            <h3 className="text-lg font-semibold text-gray-800 mb-6">Latency (Last 24 Hours)</h3>
-            <div className="h-72">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 min-w-0 overflow-hidden">
+            <h3 className="text-base sm:text-lg font-semibold text-gray-800 mb-4 sm:mb-6">Latency (Last 24 Hours)</h3>
+            <div className="w-full min-w-0 h-64 sm:h-72">
                 <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <AreaChart data={data} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
                         <defs>
                             <linearGradient id="colorLatency" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
@@ -54,6 +54,7 @@ const LatencyChart = ({ data }) => {
                             fontSize={12} 
                             tickLine={false} 
                             axisLine={false}
+                            width={54}
                             tickFormatter={(value) => `${value}ms`}
                         />
                         <Tooltip content={<CustomTooltip />} />

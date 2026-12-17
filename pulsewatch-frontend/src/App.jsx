@@ -64,7 +64,7 @@ function App() {
     return (
         <div className="h-screen overflow-hidden bg-gray-50 flex flex-col md:flex-row">
             {/* Sidebar Navigation */}
-            <aside className="w-full md:w-64 bg-slate-900 text-white flex-shrink-0 flex flex-col justify-between border-r border-slate-800">
+            <aside className="w-full md:w-56 lg:w-64 max-h-[85vh] overflow-y-auto md:max-h-none md:overflow-y-visible bg-slate-900 text-white flex-shrink-0 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-800">
                 <div>
                     {/* Brand Header */}
                     <div className="flex items-center justify-between px-6 h-16 border-b border-slate-800">
@@ -106,15 +106,15 @@ function App() {
 
                 {/* Footer: User Info + Logout + Realtime Status */}
                 <div className={`p-4 border-t border-slate-800 md:block ${mobileMenuOpen ? 'block' : 'hidden'}`}>
-                    <div className="flex items-center justify-between">
-                        <div className="truncate pr-2">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1 pr-2">
                             <p className="text-xs text-slate-500 font-medium">Logged in as</p>
                             <p className="text-sm font-semibold text-slate-350 truncate">{email || 'User'}</p>
                         </div>
                         <button
                             onClick={handleLogout}
                             title="Sign Out"
-                            className="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors"
+                            className="p-2 flex-shrink-0 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors"
                         >
                             <LogOut className="w-4 h-4" />
                         </button>
@@ -124,7 +124,7 @@ function App() {
             </aside>
 
             {/* Main Content Area */}
-            <main className="flex-1 overflow-y-auto">
+            <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden">
                 <Routes>
                     <Route path="/" element={<Dashboard />} />
                     <Route path="/monitors" element={<MonitorsPage />} />

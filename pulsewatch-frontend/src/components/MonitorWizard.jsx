@@ -244,7 +244,7 @@ const Step2Configure = ({ form, setForm, onNext, onBack }) => {
                     )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">HTTP Method</label>
                         <select className="w-full border-2 border-gray-200 focus:border-blue-500 rounded-xl px-3 py-2.5 text-sm bg-white outline-none"
@@ -383,7 +383,7 @@ const Step3Validate = ({ assertions, setAssertions, onNext, onBack }) => {
 
                 {showForm && (
                     <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 space-y-3">
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label className="block text-xs font-semibold text-gray-600 mb-1">Rule Type</label>
                                 <select className="w-full border border-gray-200 rounded-lg px-3 py-2 text-xs bg-white outline-none focus:ring-2 focus:ring-blue-400"
@@ -498,7 +498,7 @@ const Step4Review = ({ form, assertions, onBack, onClose, onSuccess }) => {
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-white/10 pt-4">
                         <div>
                             <p className="text-[10px] text-slate-400 uppercase tracking-wider">Interval</p>
                             <p className="font-bold text-sm mt-0.5">{formatInterval(form.intervalSeconds)}</p>
@@ -609,7 +609,7 @@ const MonitorWizard = ({ initialUrl = '', initialName = '', onClose, onSuccess }
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
             <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 w-full max-w-lg flex flex-col overflow-hidden"
-                style={{ maxHeight: '90vh', minHeight: '560px' }}>
+                style={{ maxHeight: '90vh' }}>
 
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
