@@ -3,12 +3,12 @@ spring:
     activate:
       on-profile: prod
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:pulsewatch}?sslmode=require
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:pulsewatch}?sslmode=require&currentSchema=${DB_SCHEMA:public}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD}
     hikari:
-      maximum-pool-size: 10
-      minimum-idle: 2
+      maximum-pool-size: ${DB_POOL_MAX:10}
+      minimum-idle: ${DB_POOL_MIN:2}
       idle-timeout: 300000
       connection-timeout: 20000
       keepalive-time: 60000
@@ -25,7 +25,7 @@ spring:
 
 server:
   forward-headers-strategy: framework
-  port: 8080
+  port: ${PORT:8080}
 
 management:
   endpoints:
@@ -39,6 +39,8 @@ management:
       probes:
         enabled: true
   health:
+    mail:
+      enabled: false
     livenessState:
       enabled: true
     readinessState:
@@ -63,7 +65,7 @@ pulsewatch:
   incident:
     failure-threshold: 3
   scheduler:
-    thread-pool-size: 20
+    thread-pool-size: ${SCHEDULER_THREAD_POOL:20}
     interval-ms: 60000
     timeout-ms: 30000
 

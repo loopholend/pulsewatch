@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, AlertTriangle, Clock, Globe, ShieldCheck, ShieldAlert, Calendar } from 'lucide-react';
+import { getBackendOrigin } from '../api/apiBase';
 
 /**
  * Public Status Page — no authentication required.
@@ -21,8 +22,8 @@ const PublicStatusPage = () => {
         const fetchPage = async () => {
             setLoading(true);
             try {
-                // Use relative URL so request flows through nginx proxy in Docker/Azure
-                const res = await fetch(`/public/status/${slug}`);
+                // Use relative URL in Docker/dev, or resolved backend origin on static hosting
+                const res = await fetch(`${getBackendOrigin()}/public/status/${slug}`);
                 if (!res.ok) throw new Error('Status page not found');
                 const data = await res.json();
                 setPage(data);

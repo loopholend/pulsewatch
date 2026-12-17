@@ -1,11 +1,12 @@
 import axios from 'axios';
+import { getApiBaseUrl } from './apiBase';
 
 const getAuthToken = () => localStorage.getItem('token');
 
 export const api = axios.create({
     // Use relative path so this works with Vite dev proxy AND Nginx reverse proxy in Docker.
-    // Fallback to the env var for non-proxied setups.
-    baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+    // Fallback to the env var for standalone static deployments (e.g., Render Static Site).
+    baseURL: getApiBaseUrl(),
 });
 
 // Request interceptor: attach Bearer token to every request

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { getApiBaseUrl } from '../api/apiBase';
 
 const RealtimeConnection = () => {
     const [status, setStatus] = useState('connecting'); // 'connecting' | 'connected' | 'disconnected'
@@ -6,8 +7,8 @@ const RealtimeConnection = () => {
     const retryTimeoutRef = useRef(null);
 
     // Use relative path so SSE flows through Nginx proxy in Docker.
-    // VITE_API_BASE_URL env var can override for non-proxied setups.
-    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api';
+    // VITE_API_BASE_URL env var can override for standalone static deployments.
+    const apiBaseUrl = getApiBaseUrl();
 
     const connect = useCallback(() => {
         const token = localStorage.getItem('token');
