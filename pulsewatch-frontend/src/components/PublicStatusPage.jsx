@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CheckCircle, XCircle, AlertTriangle, Clock, Globe, ShieldCheck, ShieldAlert, Calendar } from 'lucide-react';
+import { CheckCircle, XCircle, AlertTriangle, Clock, Globe, ShieldCheck, ShieldAlert, Calendar, Activity } from 'lucide-react';
 import { getBackendOrigin } from '../api/apiBase';
 import { formatServerDateTime, formatServerTime } from '../utils/dateUtils';
 
@@ -233,7 +233,7 @@ const PublicStatusPage = () => {
                         <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Incident History (Past 7 Days)</h3>
                         
                         {!page.hasActiveIncident && downServices.length === 0 ? (
-                            <div className="flex items-center gap-3 p-4 bg-emerald-50/50 border border-emerald-150 rounded-xl text-emerald-800">
+                            <div className="flex items-center gap-3 p-4 bg-emerald-50/50 border border-emerald-200 rounded-xl text-emerald-800">
                                 <CheckCircle className="w-5 h-5 text-emerald-500 flex-shrink-0" />
                                 <span className="text-xs font-semibold">No operational outages reported in the last 7 days. Systems are fully stable.</span>
                             </div>
@@ -251,9 +251,11 @@ const PublicStatusPage = () => {
             </div>
 
             {/* Footer */}
-            <footer className="border-t border-gray-200 py-6 text-center text-xs text-gray-450 bg-white">
+            <footer className="border-t border-gray-200 py-6 text-center text-xs text-gray-500 bg-white">
                 <div className="max-w-3xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-2">
-                    <span>Powered by <span className="font-bold text-blue-600">PulseWatch Observability Platform</span></span>
+                    <span className="inline-flex items-center gap-1.5">
+                        Powered by <Activity className="w-4 h-4 text-blue-500" /> <span className="font-bold text-blue-600">PulseWatch Observability Platform</span>
+                    </span>
                     <span>Last updated: {formatTime(page.lastUpdated)}</span>
                 </div>
             </footer>
