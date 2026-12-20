@@ -6,7 +6,10 @@ import com.pulsewatch.backend.maintenance.entity.MaintenanceWindow;
 import com.pulsewatch.backend.maintenance.repository.MaintenanceWindowRepository;
 import com.pulsewatch.backend.monitor.entity.Monitor;
 import com.pulsewatch.backend.monitor.repository.MonitorRepository;
+import com.pulsewatch.backend.realtime.service.RealtimeService;
+import com.pulsewatch.backend.statuspage.service.StatusPageService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +22,8 @@ public class MaintenanceWindowService {
 
     @Autowired private MaintenanceWindowRepository maintenanceWindowRepository;
     @Autowired private MonitorRepository monitorRepository;
+    @Autowired(required = false) @Lazy private StatusPageService statusPageService;
+    @Autowired(required = false) private RealtimeService realtimeService;
 
     @Transactional
     public MaintenanceWindow create(UUID monitorId, MaintenanceWindowRequest request, UUID workspaceId) {
@@ -39,7 +44,15 @@ public class MaintenanceWindowService {
         window.setStartsAt(request.getStartsAt());
         window.setEndsAt(request.getEndsAt());
         window.setReason(request.getReason());
-        return maintenanceWindowRepository.save(window);
+        MaintenanceWindow saved = maintenanceWindowRepository.save(window);
+
+        LocalDateTime now = LocalDateTime.now();
+        if (!saved.getStartsAt().isAfter(now) && saved.getEndsAt().isAfter(now)) {
+            monitor.setCurrentStatus("MAINTENANCE");
+            monitorRepository.save(monitor);
+            syncMonitorState(monitor);
+        }
+        return saved;
     }
 
     public List<MaintenanceWindow> listByMonitor(UUID monitorId, UUID workspaceId) {
@@ -56,6 +69,25 @@ public class MaintenanceWindowService {
         Monitor monitor = monitorRepository.findByIdAndWorkspaceId(window.getMonitorId(), workspaceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Maintenance window not found in active workspace"));
         maintenanceWindowRepository.delete(window);
+
+        if ("MAINTENANCE".equals(monitor.getCurrentStatus()) && !isInMaintenance(monitor.getId())) {
+            monitor.setCurrentStatus("UNKNOWN");
+            monitorRepository.save(monitor);
+            syncMonitorState(monitor);
+        }
+    }
+
+    private void syncMonitorState(Monitor monitor) {
+        if (statusPageService != null) {
+            try {
+                statusPageService.syncMonitorStatus(monitor.getId(), monitor.getCurrentStatus());
+            } catch (Exception ignored) {}
+        }
+        if (realtimeService != null) {
+            try {
+                realtimeService.sendEvent(monitor.getWorkspaceId(), "MONITOR_UPDATED", monitor);
+            } catch (Exception ignored) {}
+        }
     }
 
     /**

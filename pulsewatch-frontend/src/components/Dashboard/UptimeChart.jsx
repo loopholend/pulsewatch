@@ -9,11 +9,9 @@ import {
   ResponsiveContainer,
   Cell
 } from 'recharts';
+import { formatServerTime } from '../../utils/dateUtils';
 
-const formatTime = (timeStr) => {
-    const date = new Date(timeStr);
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-};
+const formatTime = (timeStr) => formatServerTime(timeStr);
 
 const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {

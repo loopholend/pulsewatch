@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Wrench, Plus, Trash2, Clock } from 'lucide-react';
 import { api } from '../api/axiosConfig';
+import { parseServerDate, toUtcNaiveIsoString, formatServerDateTime } from '../utils/dateUtils';
 
 /**
  * MaintenancePanel — shown inside a monitor's detail view.
@@ -29,7 +30,11 @@ const MaintenancePanel = ({ monitorId }) => {
         if (new Date(form.endsAt) <= new Date(form.startsAt)) { setError('End must be after start.'); return; }
         setLoading(true);
         try {
-            await api.post(`/monitors/${monitorId}/maintenance`, form);
+            await api.post(`/monitors/${monitorId}/maintenance`, {
+                startsAt: toUtcNaiveIsoString(form.startsAt),
+                endsAt: toUtcNaiveIsoString(form.endsAt),
+                reason: form.reason,
+            });
             setForm({ startsAt: '', endsAt: '', reason: '' });
             setShowForm(false);
             fetchWindows();
@@ -46,10 +51,12 @@ const MaintenancePanel = ({ monitorId }) => {
         } catch (e) { console.error(e); }
     };
 
-    const fmt = (dt) => new Date(dt).toLocaleString();
+    const fmt = (dt) => formatServerDateTime(dt);
     const isActive = (w) => {
         const now = new Date();
-        return new Date(w.startsAt) <= now && new Date(w.endsAt) >= now;
+        const start = parseServerDate(w.startsAt);
+        const end = parseServerDate(w.endsAt);
+        return Boolean(start && end && start <= now && end >= now);
     };
 
     return (
@@ -107,7 +114,7 @@ const MaintenancePanel = ({ monitorId }) => {
             )}
 
             {windows.length === 0 ? (
-                <div className="p-4 bg-gray-50 border border-gray-150 rounded-xl text-center space-y-1.5">
+                <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl text-center space-y-1.5">
                     <p className="text-sm text-gray-700 font-medium">No maintenance windows scheduled.</p>
                     <p className="text-xs text-gray-500 max-w-sm mx-auto">
                         Schedule maintenance windows before deployments so alerts are temporarily suppressed.

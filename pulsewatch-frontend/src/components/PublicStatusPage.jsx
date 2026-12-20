@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, AlertTriangle, Clock, Globe, ShieldCheck, ShieldAlert, Calendar } from 'lucide-react';
 import { getBackendOrigin } from '../api/apiBase';
+import { formatServerDateTime, formatServerTime } from '../utils/dateUtils';
 
 /**
  * Public Status Page — no authentication required.
@@ -40,10 +41,7 @@ const PublicStatusPage = () => {
         return () => clearInterval(interval);
     }, [slug]);
 
-    const formatTime = (timeStr) => {
-        if (!timeStr) return '—';
-        return new Date(timeStr).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-    };
+    const formatTime = (timeStr) => formatServerDateTime(timeStr, { dateStyle: 'medium', timeStyle: 'short' });
 
     const overallConfig = {
         UP: {
@@ -203,7 +201,7 @@ const PublicStatusPage = () => {
                                                     <span className="font-bold text-gray-900 text-sm block">{service.serviceName}</span>
                                                     <span className="text-[10px] text-gray-400 font-mono">
                                                         {service.lastChecked
-                                                            ? `Checked ${new Date(service.lastChecked).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                                                            ? `Checked ${formatServerTime(service.lastChecked)}`
                                                             : 'Not yet checked'}
                                                     </span>
                                                 </div>

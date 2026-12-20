@@ -153,4 +153,29 @@ public class MaintenanceWindowServiceTest {
 
         assertFalse(maintenanceWindowService.isInMaintenance(monitorId));
     }
+
+    @Test
+    void testCreate_activeWindowSetsMonitorMaintenanceImmediately() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID monitorId = UUID.randomUUID();
+
+        MaintenanceWindowRequest request = new MaintenanceWindowRequest();
+        request.setStartsAt(LocalDateTime.now().minusMinutes(5));
+        request.setEndsAt(LocalDateTime.now().plusMinutes(30));
+        request.setReason("Live rollout");
+
+        Monitor monitor = new Monitor();
+        monitor.setId(monitorId);
+        monitor.setWorkspaceId(workspaceId);
+        monitor.setCurrentStatus("UP");
+
+        when(monitorRepository.findByIdAndWorkspaceId(monitorId, workspaceId)).thenReturn(Optional.of(monitor));
+        when(maintenanceWindowRepository.save(any(MaintenanceWindow.class))).thenAnswer(i -> i.getArguments()[0]);
+
+        MaintenanceWindow saved = maintenanceWindowService.create(monitorId, request, workspaceId);
+
+        assertNotNull(saved);
+        assertEquals("MAINTENANCE", monitor.getCurrentStatus());
+        verify(monitorRepository).save(monitor);
+    }
 }

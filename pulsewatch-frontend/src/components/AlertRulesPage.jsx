@@ -6,6 +6,7 @@ import {
 import { api } from '../api/axiosConfig';
 import ConfirmDialog from './ui/ConfirmDialog';
 import { RULE_TYPE_LABELS, ALERT_TYPE_LABELS, labelFor } from '../utils/enumLabels';
+import { formatServerDateTime } from '../utils/dateUtils';
 
 const AlertRulesPage = () => {
     const [monitors, setMonitors]     = useState([]);
@@ -176,7 +177,7 @@ const AlertRulesPage = () => {
 
     const formatTime = (timeStr) => {
         if (!timeStr) return 'Never';
-        return new Date(timeStr).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+        return formatServerDateTime(timeStr);
     };
 
     // ── Skeleton loader ──────────────────────────────────────────────────────

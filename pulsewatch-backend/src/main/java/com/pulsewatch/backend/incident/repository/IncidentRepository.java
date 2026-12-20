@@ -20,9 +20,10 @@ public interface IncidentRepository extends JpaRepository<Incident, UUID> {
     List<Incident> findByMonitorIdOrderByStartedAtDesc(UUID monitorId);
 
     /**
-     * Paginated incident listing with optional status and severity filters.
+     * Paginated incident listing for non-deleted monitors with optional status and severity filters.
      */
-    @Query("SELECT i FROM Incident i WHERE " +
+    @Query("SELECT i FROM Incident i JOIN Monitor m ON m.id = i.monitorId WHERE " +
+           "m.deletedAt IS NULL AND " +
            "(:status IS NULL OR i.status = :status) " +
            "AND (:severity IS NULL OR i.severity = :severity) " +
            "ORDER BY i.startedAt DESC")
@@ -31,7 +32,8 @@ public interface IncidentRepository extends JpaRepository<Incident, UUID> {
             @Param("severity") String severity,
             Pageable pageable);
 
-    @Query("SELECT i FROM Incident i WHERE " +
+    @Query("SELECT i FROM Incident i JOIN Monitor m ON m.id = i.monitorId WHERE " +
+           "m.deletedAt IS NULL AND " +
            "i.workspaceId = :workspaceId AND " +
            "(:status IS NULL OR i.status = :status) " +
            "AND (:severity IS NULL OR i.severity = :severity) " +
@@ -42,7 +44,9 @@ public interface IncidentRepository extends JpaRepository<Incident, UUID> {
             @Param("severity") String severity,
             Pageable pageable);
 
-    long countByWorkspaceIdAndStatus(UUID workspaceId, String status);
+    @Query("SELECT COUNT(i) FROM Incident i JOIN Monitor m ON m.id = i.monitorId WHERE " +
+           "i.workspaceId = :workspaceId AND i.status = :status AND m.deletedAt IS NULL")
+    long countByWorkspaceIdAndStatus(@Param("workspaceId") UUID workspaceId, @Param("status") String status);
 
     List<Incident> findByWorkspaceId(UUID workspaceId);
 

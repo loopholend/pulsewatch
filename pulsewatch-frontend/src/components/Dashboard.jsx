@@ -11,6 +11,7 @@ import IncidentTable from './Dashboard/IncidentTable';
 import { Link } from 'react-router-dom';
 import { api } from '../api/axiosConfig';
 import { ALERT_TYPE_LABELS, labelFor } from '../utils/enumLabels';
+import { formatServerTime, formatServerMonthDayTime } from '../utils/dateUtils';
 
 // ── Status badge helper ────────────────────────────────────────────────────────
 const StatusBadge = ({ status }) => {
@@ -211,15 +212,9 @@ const Dashboard = () => {
         setPage(0);
     };
 
-    const formatTime = (timeStr) => {
-        if (!timeStr) return '—';
-        return new Date(timeStr).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    };
+    const formatTime = (timeStr) => formatServerTime(timeStr);
 
-    const formatDate = (timeStr) => {
-        if (!timeStr) return '—';
-        return new Date(timeStr).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    };
+    const formatDate = (timeStr) => formatServerMonthDayTime(timeStr);
 
     const getSeverityColor = (severity) => ({
         CRITICAL: 'text-rose-700 bg-rose-50 border-rose-200',

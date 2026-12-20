@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { AlertTriangle, Clock, ShieldAlert, ShieldCheck, Search, ChevronLeft, ChevronRight, Info, CheckCircle } from 'lucide-react';
 import { api } from '../api/axiosConfig';
 import { INCIDENT_EVENT_LABELS, SEVERITY_LABELS, INCIDENT_STATUS_LABELS, labelFor } from '../utils/enumLabels';
+import { formatServerDateTime } from '../utils/dateUtils';
 
 const IncidentsPage = () => {
     const [incidents, setIncidents] = useState([]);
@@ -99,10 +100,7 @@ const IncidentsPage = () => {
         };
     }, [fetchIncidents, selectedIncident]);
 
-    const formatTime = (timeStr) => {
-        if (!timeStr) return '—';
-        return new Date(timeStr).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
-    };
+    const formatTime = (timeStr) => formatServerDateTime(timeStr);
 
     const formatDuration = (sec) => {
         if (sec === null || sec === undefined) return 'Active';

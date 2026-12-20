@@ -2,21 +2,26 @@ import React, { useState, useEffect } from 'react';
 import {
     Settings, User, Server, Shield, LogOut, Key, CreditCard,
     Check, Copy, Plus, Trash2, ShieldAlert, CheckCircle2,
-    Lock, RefreshCw, Smartphone, Monitor, Globe, Bell, Cpu
+    Lock, RefreshCw, Smartphone, Monitor, Globe, Bell, Cpu, Mail
 } from 'lucide-react';
 import { api } from '../api/axiosConfig';
 import { useAuth } from '../context/AuthContext';
+import { formatServerDateTime } from '../utils/dateUtils';
 
 const SettingsPage = () => {
-    const { email, logout } = useAuth();
-    const role = 'Developer';
+    const { email, workspaceRole, logout } = useAuth();
+    const role = workspaceRole || 'Member';
+    const fallbackDisplayName = email ? email.split('@')[0] : 'Workspace User';
 
     // Tabs: 'profile', 'billing', 'api-keys', 'system'
     const [activeTab, setActiveTab] = useState('profile');
 
     // Profile State
-    const [displayName, setDisplayName] = useState(() => localStorage.getItem('displayName') || 'System Administrator');
-    const [passwordForm, setPasswordForm] = useState({ current: '', next: '', confirm: '' });
+    const [displayName, setDisplayName] = useState(() => localStorage.getItem('displayName') || fallbackDisplayName);
+    const [passwordForm, setPasswordForm] = useState({ code: '', next: '', confirm: '' });
+    const [codeSent, setCodeSent] = useState(false);
+    const [sendingCode, setSendingCode] = useState(false);
+    const [updatingPwd, setUpdatingPwd] = useState(false);
     const [pwdError, setPwdError] = useState('');
     const [pwdSuccess, setPwdSuccess] = useState('');
 
@@ -70,47 +75,64 @@ const SettingsPage = () => {
         fetchUsageStats();
     }, []);
 
-    // Password change — calls real API, not a mock
+    const handleSendResetCode = async () => {
+        setPwdError('');
+        setPwdSuccess('');
+        setSendingCode(true);
+        try {
+            const res = await api.post('/auth/send-password-code');
+            setCodeSent(true);
+            setPwdSuccess(res.data?.message || `A 6-digit verification code has been sent to ${email}.`);
+            triggerToast('Verification code sent to your email');
+        } catch (err) {
+            setPwdError(err.response?.data?.message || 'Unable to send verification code. Check your email configuration.');
+        } finally {
+            setSendingCode(false);
+        }
+    };
+
+    // Email OTP password reset — no previous password required
     const handlePasswordChange = async (e) => {
         e.preventDefault();
         setPwdError('');
         setPwdSuccess('');
 
-        if (!passwordForm.current || !passwordForm.next || !passwordForm.confirm) {
-            setPwdError('All password fields are required.');
+        if (!passwordForm.code.trim() || !passwordForm.next || !passwordForm.confirm) {
+            setPwdError('Verification code and both password fields are required.');
             return;
         }
         if (passwordForm.next !== passwordForm.confirm) {
             setPwdError('New passwords do not match.');
             return;
         }
-        if (passwordForm.next.length < 8) {
-            setPwdError('Password must be at least 8 characters long.');
+        if (passwordForm.next.length < 6) {
+            setPwdError('Password must be at least 6 characters long.');
             return;
         }
 
+        setUpdatingPwd(true);
         try {
-            await api.post('/auth/change-password', {
-                currentPassword: passwordForm.current,
-                newPassword: passwordForm.next
+            const res = await api.post('/auth/reset-password', {
+                email,
+                code: passwordForm.code.trim(),
+                newPassword: passwordForm.next,
             });
-            setPwdSuccess('Password updated successfully.');
-            setPasswordForm({ current: '', next: '', confirm: '' });
+            setPwdSuccess(res.data?.message || 'Password updated successfully.');
+            setPasswordForm({ code: '', next: '', confirm: '' });
+            setCodeSent(false);
             triggerToast('Security credentials updated');
         } catch (err) {
-            if (err.response?.status === 404) {
-                // Endpoint not yet implemented — honest message
-                setPwdError('Password change is not available via API. Please contact your workspace admin.');
-            } else {
-                const msg = err.response?.data?.message || 'Failed to update password. Check your current password.';
-                setPwdError(msg);
-            }
+            setPwdError(err.response?.data?.message || 'Failed to update password. Check your 6-digit verification code.');
+        } finally {
+            setUpdatingPwd(false);
         }
     };
 
     const handleSaveProfile = (e) => {
         e.preventDefault();
-        localStorage.setItem('displayName', displayName);
+        const cleaned = displayName.trim() || fallbackDisplayName;
+        setDisplayName(cleaned);
+        localStorage.setItem('displayName', cleaned);
         triggerToast('Profile updated successfully');
     };
 
@@ -320,29 +342,48 @@ const SettingsPage = () => {
                                     </form>
                                 </div>
 
-                                {/* Security Creds */}
+                                {/* Security Creds — Email OTP Verification */}
                                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-5">
-                                    <h3 className="text-lg font-bold text-gray-900 border-b border-gray-100 pb-3">Update Security Credentials</h3>
+                                    <div className="border-b border-gray-100 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                        <div>
+                                            <h3 className="text-lg font-bold text-gray-900">Set or Update Password via Email</h3>
+                                            <p className="text-xs text-gray-500 mt-1">
+                                                Verify with a 6-digit code sent to <span className="font-semibold text-gray-700">{email}</span> — no previous password needed (works for GitHub OAuth accounts too).
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={handleSendResetCode}
+                                            disabled={sendingCode || !email}
+                                            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 whitespace-nowrap flex-shrink-0"
+                                        >
+                                            <Mail className="w-3.5 h-3.5" />
+                                            {sendingCode ? 'Sending Code...' : codeSent ? 'Resend Email Code' : 'Send Verification Code'}
+                                        </button>
+                                    </div>
                                     <form onSubmit={handlePasswordChange} className="space-y-4">
                                         {pwdError && (
                                             <div className="p-3 bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg flex items-center gap-2">
                                                 <ShieldAlert className="w-4 h-4 flex-shrink-0" />
-                                                {pwdError}
+                                                <span>{pwdError}</span>
                                             </div>
                                         )}
                                         {pwdSuccess && (
                                             <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg flex items-center gap-2">
                                                 <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-                                                {pwdSuccess}
+                                                <span>{pwdSuccess}</span>
                                             </div>
                                         )}
                                         <div>
-                                            <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Current Password</label>
+                                            <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">6-Digit Email Verification Code</label>
                                             <input
-                                                type="password"
-                                                className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
-                                                value={passwordForm.current}
-                                                onChange={e => setPasswordForm({ ...passwordForm, current: e.target.value })}
+                                                type="text"
+                                                inputMode="numeric"
+                                                maxLength={6}
+                                                placeholder="Click 'Send Verification Code' and enter the 6-digit code"
+                                                className="w-full border border-gray-200 rounded-lg p-2.5 text-sm font-mono tracking-wider focus:ring-blue-500 focus:border-blue-500 bg-white"
+                                                value={passwordForm.code}
+                                                onChange={e => setPasswordForm({ ...passwordForm, code: e.target.value })}
                                             />
                                         </div>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -350,6 +391,8 @@ const SettingsPage = () => {
                                                 <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">New Password</label>
                                                 <input
                                                     type="password"
+                                                    minLength={6}
+                                                    placeholder="At least 6 characters"
                                                     className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
                                                     value={passwordForm.next}
                                                     onChange={e => setPasswordForm({ ...passwordForm, next: e.target.value })}
@@ -359,6 +402,8 @@ const SettingsPage = () => {
                                                 <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Confirm New Password</label>
                                                 <input
                                                     type="password"
+                                                    minLength={6}
+                                                    placeholder="Repeat new password"
                                                     className="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-blue-500 focus:border-blue-500 bg-white"
                                                     value={passwordForm.confirm}
                                                     onChange={e => setPasswordForm({ ...passwordForm, confirm: e.target.value })}
@@ -367,10 +412,11 @@ const SettingsPage = () => {
                                         </div>
                                         <button
                                             type="submit"
-                                            className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition-colors flex items-center gap-2"
+                                            disabled={updatingPwd}
+                                            className="px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-sm font-semibold transition-colors flex items-center gap-2"
                                         >
                                             <Lock className="w-4 h-4" />
-                                            Change Password
+                                            {updatingPwd ? 'Updating Password...' : 'Verify Code & Save Password'}
                                         </button>
                                     </form>
                                 </div>
@@ -497,7 +543,7 @@ const SettingsPage = () => {
                                                 <div>
                                                     <p className="font-bold text-gray-800">{k.name}</p>
                                                     <p className="text-[10px] text-gray-400 font-mono mt-0.5">
-                                                        Token: {k.maskedKey} · Created: {k.createdAt ? new Date(k.createdAt).toLocaleDateString() : '—'}
+                                                        Token: {k.maskedKey} · Created: {k.createdAt ? formatServerDateTime(k.createdAt, { dateStyle: 'medium' }) : '—'}
                                                     </p>
                                                 </div>
                                                 <div className="flex items-center gap-3">

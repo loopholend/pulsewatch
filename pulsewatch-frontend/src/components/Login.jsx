@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../api/axiosConfig';
-import { Lock, Mail, Activity, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Lock, Mail, Activity, AlertCircle, ArrowRight, CheckCircle2, KeyRound } from 'lucide-react';
 
 // Inline GitHub mark — lucide-react installed version doesn't export Github
 const GithubIcon = () => (
@@ -30,11 +30,14 @@ const Login = ({ onLoginSuccess }) => {
     const processedCodeRef = useRef(null);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [resetCode, setResetCode] = useState('');
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [loading, setLoading] = useState(false);
     const [githubLoading, setGithubLoading] = useState(false);
-    const [isRegistering, setIsRegistering] = useState(false);
+    // Modes: 'login' | 'register' | 'forgot' | 'reset'
+    const [mode, setMode] = useState('login');
 
     // Handle GitHub OAuth callback — code or error param comes back in the URL
     useEffect(() => {
@@ -88,19 +91,59 @@ const Login = ({ onLoginSuccess }) => {
         }
     };
 
+    const switchMode = (nextMode) => {
+        setMode(nextMode);
+        setError('');
+        setSuccess('');
+        if (nextMode !== 'reset') {
+            setResetCode('');
+        }
+        setPassword('');
+        setConfirmPassword('');
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
         setSuccess('');
-        setLoading(true);
         const normalizedEmail = email.trim().toLowerCase();
+
+        if (mode === 'reset') {
+            if (password.length < 6) {
+                setError('Password must be at least 6 characters long.');
+                return;
+            }
+            if (password !== confirmPassword) {
+                setError('Passwords do not match.');
+                return;
+            }
+        }
+
+        setLoading(true);
         try {
-            if (isRegistering) {
+            if (mode === 'register') {
                 await api.post('/auth/register', { email: normalizedEmail, password, role: 'USER' });
-                setIsRegistering(false);
+                setMode('login');
                 setEmail(normalizedEmail);
                 setSuccess('Account created! You can now sign in.');
                 setPassword('');
+            } else if (mode === 'forgot') {
+                const res = await api.post('/auth/forgot-password', { email: normalizedEmail });
+                setEmail(normalizedEmail);
+                setMode('reset');
+                setSuccess(res.data?.message || 'Verification code sent! Check your email inbox (or Spam).');
+            } else if (mode === 'reset') {
+                const res = await api.post('/auth/reset-password', {
+                    email: normalizedEmail,
+                    code: resetCode.trim(),
+                    newPassword: password,
+                });
+                setMode('login');
+                setEmail(normalizedEmail);
+                setPassword('');
+                setConfirmPassword('');
+                setResetCode('');
+                setSuccess(res.data?.message || 'Password updated successfully. You can now sign in.');
             } else {
                 const res = await api.post('/auth/login', { email: normalizedEmail, password });
                 const token = res.data.token || res.data.accessToken;
@@ -113,21 +156,30 @@ const Login = ({ onLoginSuccess }) => {
                 }
             }
         } catch (err) {
-            setError(extractApiError(
-                err,
-                isRegistering
-                    ? 'Account registration failed. Check your email and password.'
-                    : 'Authentication failed. Please check your credentials.'
-            ));
+            const fallbacks = {
+                register: 'Account registration failed. Check your email and password.',
+                forgot: 'Unable to send verification email right now.',
+                reset: 'Failed to reset password. Verify your 6-digit code and try again.',
+                login: 'Authentication failed. Please check your credentials.',
+            };
+            setError(extractApiError(err, fallbacks[mode]));
         } finally {
             setLoading(false);
         }
     };
 
-    const handleToggleMode = () => {
-        setIsRegistering(!isRegistering);
-        setError('');
-        setSuccess('');
+    const headingByMode = {
+        login: 'Sign in to PulseWatch',
+        register: 'Create your developer account',
+        forgot: 'Reset your password',
+        reset: 'Enter email verification code',
+    };
+
+    const subtitleByMode = {
+        login: 'Access your monitoring dashboards and alert channels.',
+        register: 'Get started with real-time API uptime & telemetry monitoring.',
+        forgot: 'We will email a 6-digit code so you can set a new password.',
+        reset: 'Check your inbox for the 6-digit code (valid for 10 minutes).',
     };
 
     return (
@@ -138,12 +190,10 @@ const Login = ({ onLoginSuccess }) => {
                     PulseWatch Observability
                 </div>
                 <h2 className="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">
-                    {isRegistering ? 'Create your developer account' : 'Sign in to PulseWatch'}
+                    {headingByMode[mode]}
                 </h2>
                 <p className="text-sm text-slate-400">
-                    {isRegistering
-                        ? 'Get started with real-time API uptime & telemetry monitoring.'
-                        : 'Access your monitoring dashboards and alert channels.'}
+                    {subtitleByMode[mode]}
                 </p>
             </div>
 
@@ -151,7 +201,7 @@ const Login = ({ onLoginSuccess }) => {
                 <div className="bg-white/5 backdrop-blur-md py-8 px-6 shadow-xl rounded-2xl sm:px-10 border border-white/10">
 
                     {/* GitHub OAuth Button */}
-                    {!isRegistering && (
+                    {mode === 'login' && (
                         <>
                             <button
                                 onClick={handleGitHubLogin}
@@ -188,9 +238,9 @@ const Login = ({ onLoginSuccess }) => {
 
                         {/* Success banner */}
                         {success && (
-                            <div className="p-3 text-xs rounded-lg flex items-center gap-2 border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
-                                <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-                                {success}
+                            <div className="p-3 text-xs rounded-lg flex items-start gap-2 border bg-emerald-500/10 text-emerald-400 border-emerald-500/20 break-words">
+                                <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                                <span>{success}</span>
                             </div>
                         )}
 
@@ -213,45 +263,129 @@ const Login = ({ onLoginSuccess }) => {
                             </div>
                         </div>
 
-                        <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                                Password
-                            </label>
-                            <div className="relative rounded-lg shadow-sm">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <Lock className="h-4 w-4 text-slate-500" />
+                        {mode === 'reset' && (
+                            <div>
+                                <div className="flex items-center justify-between mb-1.5">
+                                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                        6-Digit Verification Code
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => switchMode('forgot')}
+                                        className="text-xs text-blue-400 hover:text-blue-300"
+                                    >
+                                        Resend code
+                                    </button>
                                 </div>
-                                <input
-                                    type="password"
-                                    required
-                                    minLength={isRegistering ? 6 : undefined}
-                                    value={password}
-                                    onChange={e => setPassword(e.target.value)}
-                                    className="block w-full pl-10 pr-3 py-2.5 text-sm bg-slate-950/40 border border-white/15 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                                    placeholder={isRegistering ? 'At least 6 characters' : '••••••••'}
-                                />
+                                <div className="relative rounded-lg shadow-sm">
+                                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <KeyRound className="h-4 w-4 text-slate-500" />
+                                    </div>
+                                    <input
+                                        type="text"
+                                        required
+                                        inputMode="numeric"
+                                        maxLength={6}
+                                        value={resetCode}
+                                        onChange={e => setResetCode(e.target.value)}
+                                        className="block w-full pl-10 pr-3 py-2.5 text-sm font-mono tracking-widest bg-slate-950/40 border border-white/15 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                                        placeholder="123456"
+                                    />
+                                </div>
                             </div>
-                        </div>
+                        )}
+
+                        {mode !== 'forgot' && (
+                            <div>
+                                <div className="flex items-center justify-between mb-1.5">
+                                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                        {mode === 'reset' ? 'New Password' : 'Password'}
+                                    </label>
+                                    {mode === 'login' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => switchMode('forgot')}
+                                            className="text-xs text-blue-400 hover:text-blue-300 font-medium"
+                                        >
+                                            Forgot password?
+                                        </button>
+                                    )}
+                                </div>
+                                <div className="relative rounded-lg shadow-sm">
+                                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <Lock className="h-4 w-4 text-slate-500" />
+                                    </div>
+                                    <input
+                                        type="password"
+                                        required
+                                        minLength={mode === 'register' || mode === 'reset' ? 6 : undefined}
+                                        value={password}
+                                        onChange={e => setPassword(e.target.value)}
+                                        className="block w-full pl-10 pr-3 py-2.5 text-sm bg-slate-950/40 border border-white/15 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                                        placeholder={mode === 'register' || mode === 'reset' ? 'At least 6 characters' : '••••••••'}
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        {mode === 'reset' && (
+                            <div>
+                                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                                    Confirm New Password
+                                </label>
+                                <div className="relative rounded-lg shadow-sm">
+                                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <Lock className="h-4 w-4 text-slate-500" />
+                                    </div>
+                                    <input
+                                        type="password"
+                                        required
+                                        minLength={6}
+                                        value={confirmPassword}
+                                        onChange={e => setConfirmPassword(e.target.value)}
+                                        className="block w-full pl-10 pr-3 py-2.5 text-sm bg-slate-950/40 border border-white/15 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                                        placeholder="Repeat new password"
+                                    />
+                                </div>
+                            </div>
+                        )}
 
                         <button
                             type="submit"
                             disabled={loading}
                             className="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-lg shadow-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 transition-all"
                         >
-                            {loading ? 'Processing...' : isRegistering ? 'Create Account' : 'Sign In'}
+                            {loading
+                                ? 'Processing...'
+                                : mode === 'register'
+                                    ? 'Create Account'
+                                    : mode === 'forgot'
+                                        ? 'Send Verification Code'
+                                        : mode === 'reset'
+                                            ? 'Reset Password'
+                                            : 'Sign In'}
                             {!loading && <ArrowRight className="w-4 h-4" />}
                         </button>
                     </form>
 
-                    <div className="mt-6 text-center border-t border-white/10 pt-5">
-                        <button
-                            onClick={handleToggleMode}
-                            className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-all"
-                        >
-                            {isRegistering
-                                ? 'Already have an account? Sign in'
-                                : "Don't have an account? Register for free"}
-                        </button>
+                    <div className="mt-6 text-center border-t border-white/10 pt-5 space-y-2">
+                        {mode === 'login' ? (
+                            <button
+                                type="button"
+                                onClick={() => switchMode('register')}
+                                className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-all"
+                            >
+                                Don't have an account? Register for free
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => switchMode('login')}
+                                className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-all"
+                            >
+                                {mode === 'register' ? 'Already have an account? Sign in' : 'Back to Sign in'}
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>

@@ -13,7 +13,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -83,5 +85,48 @@ public class AuthController {
                 .getAuthentication().getPrincipal();
         authService.logoutUser(userDetails);
         return ResponseEntity.ok(Map.of("message", "Logout successful"));
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Send a 6-digit verification code to reset password via email")
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        try {
+            authService.sendPasswordResetCode(request.getEmail());
+            return ResponseEntity.ok(Map.of(
+                    "message", "If an account exists for that email, a 6-digit verification code has been sent."
+            ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of(
+                    "message", e.getMessage() != null ? e.getMessage() : "Unable to send verification email."
+            ));
+        }
+    }
+
+    @PostMapping("/send-password-code")
+    @Operation(summary = "Send a 6-digit email verification code for the signed-in user")
+    public ResponseEntity<?> sendPasswordCodeForCurrentUser(
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Authentication required"));
+        }
+        try {
+            authService.sendPasswordResetCode(userDetails.getUsername());
+            return ResponseEntity.ok(Map.of(
+                    "message", "A 6-digit verification code has been sent to " + userDetails.getUsername()
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of(
+                    "message", e.getMessage() != null ? e.getMessage() : "Unable to send verification email."
+            ));
+        }
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Verify the 6-digit email code and set a new password")
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPasswordWithCode(request.getEmail(), request.getCode(), request.getNewPassword());
+        return ResponseEntity.ok(Map.of("message", "Password updated successfully. You can now sign in with your new password."));
     }
 }

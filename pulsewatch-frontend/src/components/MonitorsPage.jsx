@@ -12,6 +12,7 @@ import {
   ChevronDown, ChevronUp, AlertCircle, Copy, Check
 } from 'lucide-react';
 import { MONITOR_TYPE_LABELS, formatInterval } from '../utils/enumLabels';
+import { parseServerDate, formatServerTime, formatServerDateTime } from '../utils/dateUtils';
 
 const MonitorTypes = ['HTTP', 'TCP', 'PING', 'DATABASE'];
 const HttpMethods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
@@ -109,7 +110,7 @@ const RuntimeStateBadge = ({ active, lastCheckedAt, intervalSeconds }) => {
         );
     }
 
-    const lastCheckedMs = new Date(lastCheckedAt).getTime();
+    const lastCheckedMs = parseServerDate(lastCheckedAt)?.getTime() ?? now;
     const elapsedSecs = Math.max(0, Math.floor((now - lastCheckedMs) / 1000));
     const nextCheckMs = lastCheckedMs + (intervalSeconds * 1000);
     const remainingSecs = Math.max(0, Math.floor((nextCheckMs - now) / 1000));
@@ -129,7 +130,7 @@ const RuntimeStateBadge = ({ active, lastCheckedAt, intervalSeconds }) => {
     };
 
     return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-55 text-emerald-700 border border-emerald-250">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
             <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
             Running • Next check in {formatRemaining(remainingSecs)} • Checked {formatElapsed(elapsedSecs)}
         </span>
@@ -145,7 +146,7 @@ const ActiveIncidentBanner = ({ incidentStartedAt, severity }) => {
         return () => clearInterval(timer);
     }, []);
 
-    const startedMs = new Date(incidentStartedAt).getTime();
+    const startedMs = parseServerDate(incidentStartedAt)?.getTime() ?? now;
     const durationSec = Math.max(0, Math.floor((now - startedMs) / 1000));
 
     const formatDuration = (s) => {
@@ -157,13 +158,13 @@ const ActiveIncidentBanner = ({ incidentStartedAt, severity }) => {
     };
 
     return (
-        <div className="bg-gradient-to-r from-red-500 to-rose-600 border border-red-650 rounded-xl p-4 text-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow-md">
+        <div className="bg-gradient-to-r from-red-500 to-rose-600 border border-red-600 rounded-xl p-4 text-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow-md">
             <div className="flex items-center gap-3">
                 <ShieldAlert className="w-6 h-6 text-white flex-shrink-0" />
                 <div>
                     <h4 className="font-extrabold text-sm uppercase tracking-wide">Open Incident</h4>
                     <p className="text-xs text-red-100 mt-0.5">
-                        Severity: <span className="font-bold underline">{severity}</span> • Started at {new Date(incidentStartedAt).toLocaleTimeString()}
+                        Severity: <span className="font-bold underline">{severity}</span> • Started at {formatServerTime(incidentStartedAt, undefined)}
                     </p>
                 </div>
             </div>
@@ -545,7 +546,7 @@ const MonitorsPage = () => {
   const getStatusBadge = (status) => {
     if (status === 'PENDING') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-250 animate-pulse">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200 animate-pulse">
           <Clock className="w-3.5 h-3.5 text-gray-500" />
           Pending first check...
         </span>
@@ -555,7 +556,7 @@ const MonitorsPage = () => {
     switch (status) {
       case 'UP':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-55 text-emerald-700 border border-emerald-250">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
             UP
           </span>
@@ -569,14 +570,14 @@ const MonitorsPage = () => {
         );
       case 'MAINTENANCE':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-250">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
             <Calendar className="w-3.5 h-3.5 text-amber-500" />
             MAINTENANCE
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-gray-50 text-gray-600 border border-gray-250">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-gray-50 text-gray-600 border border-gray-200">
             <Info className="w-3.5 h-3.5 text-gray-400" />
             UNKNOWN
           </span>
@@ -587,7 +588,7 @@ const MonitorsPage = () => {
   const getStatusCodeBadge = (code, success) => {
     if (!code) {
         return (
-            <span className="px-2 py-0.5 rounded text-[10px] font-black bg-red-50 text-red-700 border border-red-155 animate-pulse">
+            <span className="px-2 py-0.5 rounded text-[10px] font-black bg-red-50 text-red-700 border border-red-200 animate-pulse">
                 ERR
             </span>
         );
@@ -600,21 +601,15 @@ const MonitorsPage = () => {
         );
     }
     return (
-        <span className="px-2 py-0.5 rounded text-[10px] font-black bg-red-50 text-red-700 border border-red-155">
+        <span className="px-2 py-0.5 rounded text-[10px] font-black bg-red-50 text-red-700 border border-red-200">
             {code}
         </span>
     );
   };
 
-  const formatTime = (dateStr) => {
-    if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  };
+  const formatTime = (dateStr) => formatServerTime(dateStr, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-  const formatDate = (dateStr) => {
-    if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
-  };
+  const formatDate = (dateStr) => formatServerDateTime(dateStr);
 
   const derivedStatus = getDerivedStatus();
 
@@ -772,7 +767,7 @@ const MonitorsPage = () => {
                     </div>
 
                     {/* Monitor Actions — always visible in the header */}
-                    <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
                       {getStatusBadge(derivedStatus)}
 
                       {/* Pause / Resume */}

@@ -55,14 +55,20 @@ public class EmailAlertProvider implements AlertProvider {
         String subject = buildSubject(context);
         String htmlBody = buildHtmlBody(context);
         String plainTextBody = buildPlainTextBody(context);
+        sendTransactionalEmail(context.getRecipient(), subject, plainTextBody, htmlBody);
+    }
 
+    /**
+     * Send an email via configured HTTPS provider (Resend or Brevo) or fallback SMTP transport.
+     */
+    public void sendTransactionalEmail(String recipient, String subject, String plainTextBody, String htmlBody) {
         try {
             if (resendApiKey != null && !resendApiKey.isBlank()) {
-                sendViaResend(context.getRecipient(), subject, plainTextBody, htmlBody);
+                sendViaResend(recipient, subject, plainTextBody, htmlBody);
                 return;
             }
             if (brevoApiKey != null && !brevoApiKey.isBlank()) {
-                sendViaBrevo(context.getRecipient(), subject, plainTextBody, htmlBody);
+                sendViaBrevo(recipient, subject, plainTextBody, htmlBody);
                 return;
             }
             if (mailSender == null) {
@@ -73,16 +79,15 @@ public class EmailAlertProvider implements AlertProvider {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
             helper.setFrom(resolveSenderAddress(fromAddress));
-            helper.setTo(context.getRecipient());
+            helper.setTo(recipient);
             helper.setSubject(subject);
             helper.setText(plainTextBody, htmlBody); // set both text and HTML versions
 
             mailSender.send(message);
-            logger.info("HTML alert email sent via SMTP to {} for monitor {} (type={})",
-                    context.getRecipient(), context.getMonitorName(), context.getAlertType());
+            logger.info("HTML email sent via SMTP to {} (subject={})", recipient, subject);
         } catch (Exception e) {
             String reason = describeDeliveryError(e);
-            logger.error("Failed to send alert email to {}: {}", context.getRecipient(), reason, e);
+            logger.error("Failed to send email to {}: {}", recipient, reason, e);
             throw new RuntimeException(reason, e);
         }
     }

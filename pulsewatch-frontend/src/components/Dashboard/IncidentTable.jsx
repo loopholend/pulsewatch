@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../api/axiosConfig';
+import { parseServerDate } from '../../utils/dateUtils';
 
 const IncidentTable = ({ monitorId }) => {
     const [incidents, setIncidents] = useState([]);
@@ -26,8 +27,8 @@ const IncidentTable = ({ monitorId }) => {
     }, [monitorId]);
 
     const formatTime = (timeStr) => {
-        if (!timeStr) return '—';
-        const date = new Date(timeStr);
+        const date = parseServerDate(timeStr);
+        if (!date) return '—';
         return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + 
                ' (' + date.toLocaleDateString() + ')';
     };
